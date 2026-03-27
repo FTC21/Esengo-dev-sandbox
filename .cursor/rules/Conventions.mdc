@@ -1,0 +1,17 @@
+---
+description: 
+alwaysApply: true
+---
+
+---
+description: Core architectural standards and naming conventions for the BIS Platform.
+globs: *
+alwaysApply: true
+---
+# BIS Platform Coding Conventions
+- Stack: Next.js 14+ (App Router), TypeScript (Strict), Tailwind CSS, shadcn/ui.
+- Database: Supabase PostgreSQL via Prisma.
+- API: tRPC for all internal routing. Zod for all input validation.
+- Architecture: Feature-based modules in `/src/modules/`.
+- Naming: `kebab-case` for files, `PascalCase` for components, `snake_case` for database columns.
+- Tenant Isolation Rule: Never accept `tenant_id` as user input; always extract it directly from the session context.
