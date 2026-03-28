@@ -1,7 +1,9 @@
 # Auto-Commit & Push (End of Task)
-Execute the following workflow to safely push code for validation:
-1. Run `git status` and `git diff` to analyze exactly what code I just changed.
-2. Generate a concise, professional commit message based on the diff (Format: 'feat/fix/chore: description'). Do not execute the commit yet.
-3. Show me the proposed commit message and ask for my approval.
-4. Upon my approval, run: `git add .`, then `git commit -m "[Generated Message]"`, then `git push -u origin HEAD`.
-5. Finally, output the GitHub URL to open a Pull Request.
+When I type `/commit`, execute this workflow immediately. **Do not ask for approval. Do not explain your steps. Zero conversational filler.**
+
+1. Silently run `git diff` and `git status` in the background to analyze the changes.
+2. Generate a concise, professional commit message (Format: `feat/fix/chore: brief description`).
+3. Immediately execute this exact chain in the terminal: 
+   `git add . && git commit -m "[Your Generated Message]" && git push -u origin HEAD`
+4. Once pushed, output ONLY this exact sentence:
+   "✅ Code pushed safely. Open your PR here: [Construct the GitHub PR URL]"
