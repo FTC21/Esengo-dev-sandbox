@@ -1,7 +1,23 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// ============================================================================
+// BIS PLATFORM — PRISMA SCHEMA
+// ============================================================================
+// Source of truth: MSDM (45 tables, A+ Canonical, Locked)
+// Follows: CONVENTIONS.md v2.1
+// Decisions: CUID for entities, UUID for events, JSONB payload for Tier 2,
+//            typed columns for Tier 1, Prisma Client Extensions ($extends)
+//            for soft-delete filtering
+//
+// Prisma 7 notes:
+//   - multiSchema is GA — no preview flag needed
+//   - Database URL configured in prisma.config.ts, not here
+//   - Client middleware ($use) removed — use $extends instead
+//
+// Soft-delete strategy:
+//   - Event tables use recordStatus (governed lifecycle: active|archived|
+//     cancelled|logically_deleted|quarantined). Filtered via Prisma $extends.
+//   - Entity/ref tables use isActive (simple on/off for configuration).
+//   These are distinct concepts — see CONVENTIONS.md B5.
+// ============================================================================
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +26,1034 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  // URL is configured in prisma.config.ts (Prisma 7 pattern)
+  schemas  = ["public", "audit"]
+}
+
+// ============================================================================
+// MODULE: AUTH — Organizational Hierarchy + RBAC
+// ============================================================================
+// MSDM Tables: 13 (Core Entity Registry), 34 (Permission Model), 35 (RBAC Matrix)
+// Build Phase: 1 (Weeks 1-3)
+// These models are required for login, tenant isolation, and role-based access.
+// ============================================================================
+
+/// The top-level tenant entity. Every record in the platform belongs to an
+/// organization. This is the primary data isolation boundary (MSDM G-054).
+/// organization_id flows through Supabase RLS and Power BI EffectiveIdentity.
+model Organization {
+  id         String   @id @default(cuid()) @map("organization_id")
+  name       String
+  slug       String   @unique
+  rccm       String?  @map("rccm_number")
+  countryId  String   @map("country_id")
+  currencyId String   @map("currency_id")
+  tier       String   @default("starter") @map("bis_tier")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  country  RefCountry  @relation(fields: [countryId], references: [id])
+  currency RefCurrency @relation(fields: [currencyId], references: [id])
+
+  // Children
+  departments      Department[]
+  teams            Team[]
+  users            User[]
+  projects         Project[]
+  clients          Client[]
+  sites            Site[]
+  assets           Asset[]
+  tasks            Task[]
+  incidents        Incident[]
+  leads            Lead[]
+  opportunities    Opportunity[]
+  operationalEvents OperationalEvent[]
+  projectEvents    ProjectEvent[]
+  clientEvents     ClientEvent[]
+  siteEvents       SiteEvent[]
+  assetEvents      AssetEvent[]
+  auditEntries     AuditEntry[]
+
+  @@map("organization")
+  @@schema("public")
+}
+
+/// Primary functional unit within an organization. Core slicing dimension
+/// for manager and executive analytics (MSDM Table 13).
+model Department {
+  id               String   @id @default(cuid()) @map("department_id")
+  organizationId   String   @map("organization_id")
+  departmentTypeId String   @map("department_type_id")
+  name             String
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  departmentType RefDepartmentType @relation(fields: [departmentTypeId], references: [id])
+
+  // Children
+  teams             Team[]
+  users             User[]
+  projects          Project[]
+  tasks             Task[]
+  incidents         Incident[]
+  leads             Lead[]
+  opportunities     Opportunity[]
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("department")
+  @@schema("public")
+}
+
+/// Frontline execution group within a department. Optional context for
+/// team-level aggregation and supervision (MSDM Table 13).
+model Team {
+  id             String   @id @default(cuid()) @map("team_id")
+  departmentId   String   @map("department_id")
+  organizationId String   @map("organization_id")
+  name           String
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  department   Department   @relation(fields: [departmentId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  // Children
+  users             User[]
+  tasks             Task[]
+  incidents         Incident[]
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("team")
+  @@schema("public")
+}
+
+/// Individual actor in the platform. Linked to Supabase Auth — the id field
+/// matches the Supabase Auth UUID to maintain a single identity (MSDM Table 13).
+/// Note: id is NOT auto-generated. It comes from Supabase Auth during sign-up.
+model User {
+  id             String   @id @map("user_id")
+  organizationId String   @map("organization_id")
+  departmentId   String?  @map("department_id")
+  teamId         String?  @map("team_id")
+  roleId         String   @map("role_id")
+  email          String   @unique
+  name           String
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  department   Department?  @relation(fields: [departmentId], references: [id])
+  team         Team?        @relation(fields: [teamId], references: [id])
+  role         Role         @relation(fields: [roleId], references: [id])
+
+  // As actor (performed the action)
+  tasksAssigned              Task[]             @relation("TaskAssignedUser")
+  tasksCreated               Task[]             @relation("TaskCreatorUser")
+  incidentsReported          Incident[]         @relation("IncidentReporter")
+  leadsCreated               Lead[]             @relation("LeadCreator")
+  opportunitiesManaged       Opportunity[]      @relation("OpportunityManager")
+  operationalEventsAsActor   OperationalEvent[] @relation("EventActor")
+  operationalEventsAsCreator OperationalEvent[] @relation("EventCreator")
+  projectEventsAsActor       ProjectEvent[]     @relation("ProjectEventActor")
+  projectEventsAsCreator     ProjectEvent[]     @relation("ProjectEventCreator")
+  clientEventsAsActor        ClientEvent[]      @relation("ClientEventActor")
+  clientEventsAsCreator      ClientEvent[]      @relation("ClientEventCreator")
+  siteEventsAsActor          SiteEvent[]        @relation("SiteEventActor")
+  siteEventsAsCreator        SiteEvent[]        @relation("SiteEventCreator")
+  assetEventsAsActor         AssetEvent[]       @relation("AssetEventActor")
+  assetEventsAsCreator       AssetEvent[]       @relation("AssetEventCreator")
+  auditEntries               AuditEntry[]
+
+  @@map("user")
+  @@schema("public")
+}
+
+/// Permission and authority entity defining access rights, visibility rules,
+/// and responsibility scope within the RBAC model (MSDM Table 13, Table 35).
+model Role {
+  id        String   @id @default(cuid()) @map("role_id")
+  handle    String   @unique
+  name      String
+  category  String
+  scope     String
+  bisTier   String   @map("bis_tier")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Children
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("role")
+  @@schema("public")
+}
+
+/// Individual permission definition. Describes WHAT can be done, its sensitivity,
+/// and whether it requires audit logging (MSDM Table 34).
+model Permission {
+  id                String   @id @default(cuid()) @map("permission_id")
+  handle            String   @unique
+  name              String
+  category          String
+  sensitivity       String
+  requiresAudit     Boolean  @default(true) @map("requires_audit")
+  isOverrideCapable Boolean  @default(false) @map("is_override_capable")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  // Children
+  rolePermissions RolePermission[]
+
+  @@map("permission")
+  @@schema("public")
+}
+
+/// Junction table mapping roles to permissions (MSDM Table 35 RBAC Matrix).
+/// Defines WHO gets WHAT permission.
+model RolePermission {
+  id           String @id @default(cuid()) @map("role_permission_id")
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  // Relations
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permission")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: ADMIN — Reference Tables (Controlled Vocabularies)
+// ============================================================================
+// MSDM Table 14 (Master Data Registry) — 11 reference tables
+// Build Phase: 2
+// System-level data shared across all tenants. No organization_id.
+// ============================================================================
+
+/// Operational/business lifecycle states: active, completed, failed, etc.
+/// SEMANTIC RULE: This is BUSINESS STATE only. Never conflate with
+/// workflow_status_id (approval) or record_status (record governance).
+/// See CONVENTIONS.md B5 — Status Semantic Triple.
+model RefStatus {
+  id          String   @id @default(cuid()) @map("status_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("ref_status")
+  @@schema("public")
+}
+
+/// Governance/approval lifecycle states: draft, submitted, approved, etc.
+/// SEMANTIC RULE: This is APPROVAL STATE only. See CONVENTIONS.md B5.
+model RefWorkflowStatus {
+  id          String   @id @default(cuid()) @map("workflow_status_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("ref_workflow_status")
+  @@schema("public")
+}
+
+/// Priority levels: low, medium, high, critical (MSDM Table 14).
+model RefPriority {
+  id          String   @id @default(cuid()) @map("priority_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  tasks Task[]
+
+  @@map("ref_priority")
+  @@schema("public")
+}
+
+/// Activity classifications for workload segmentation. DISTINCT from
+/// event_handle: event_handle = canonical event identity (Table 1),
+/// activity_type_id = higher-level activity grouping (MSDM G-117).
+model RefActivityType {
+  id          String   @id @default(cuid()) @map("activity_type_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("ref_activity_type")
+  @@schema("public")
+}
+
+/// ISO country references for geographic classification (MSDM Table 14).
+model RefCountry {
+  id          String   @id @default(cuid()) @map("country_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  organizations Organization[]
+
+  @@map("ref_country")
+  @@schema("public")
+}
+
+/// ISO 4217 currency codes for financial tracking (MSDM Table 14).
+model RefCurrency {
+  id          String   @id @default(cuid()) @map("currency_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  symbol      String?
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  organizations Organization[]
+  opportunities Opportunity[]
+
+  @@map("ref_currency")
+  @@schema("public")
+}
+
+/// Standardized measurement units for quantitative capture (MSDM Table 14).
+model RefUnit {
+  id          String   @id @default(cuid()) @map("unit_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  operationalEvents OperationalEvent[]
+  projectEvents     ProjectEvent[]
+  clientEvents      ClientEvent[]
+  siteEvents        SiteEvent[]
+  assetEvents       AssetEvent[]
+
+  @@map("ref_unit")
+  @@schema("public")
+}
+
+/// Functional classifications for departments (MSDM Table 14).
+model RefDepartmentType {
+  id          String   @id @default(cuid()) @map("department_type_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  departments Department[]
+
+  @@map("ref_department_type")
+  @@schema("public")
+}
+
+/// Classifications for external stakeholders (MSDM Table 14).
+model RefClientType {
+  id          String   @id @default(cuid()) @map("client_type_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  clients Client[]
+
+  @@map("ref_client_type")
+  @@schema("public")
+}
+
+/// Classifications for operational locations/properties (MSDM Table 14).
+model RefSiteType {
+  id          String   @id @default(cuid()) @map("site_type_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  sites Site[]
+
+  @@map("ref_site_type")
+  @@schema("public")
+}
+
+/// Classifications for operational resources/assets (MSDM Table 14).
+model RefAssetType {
+  id          String   @id @default(cuid()) @map("asset_type_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Referenced by
+  assets Asset[]
+
+  @@map("ref_asset_type")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: ADMIN — Classification & Process Entities
+// ============================================================================
+// MSDM Table 13 — activity_category and workflow_template
+// Build Phase: 2
+// ============================================================================
+
+/// High-level workload grouping for KPI slicing and activity segmentation
+/// (MSDM Table 13). Distinct from RefActivityType — categories are broader.
+model ActivityCategory {
+  id          String   @id @default(cuid()) @map("activity_category_id")
+  handle      String   @unique
+  labelFr     String   @map("label_fr")
+  labelEn     String   @map("label_en")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("activity_category")
+  @@schema("public")
+}
+
+/// Predefined workflow structure governing lifecycle states, transitions,
+/// and execution rules for a given entity type (MSDM Table 13).
+model WorkflowTemplate {
+  id              String   @id @default(cuid()) @map("workflow_template_id")
+  handle          String   @unique
+  labelFr         String   @map("label_fr")
+  labelEn         String   @map("label_en")
+  entityType      String   @map("entity_type")
+  statesJson      Json     @map("states_json")
+  transitionsJson Json     @map("transitions_json")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Referenced by
+  tasks Task[]
+
+  @@map("workflow_template")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: CAPTURE — Core Operational Entities
+// ============================================================================
+// MSDM Table 13 — task, incident, lead, opportunity
+// Build Phase: 2
+// These entity records MUST exist BEFORE lifecycle events reference them
+// (entity-before-event pattern — see Seed Data Spec v2, Section 8).
+// ============================================================================
+
+/// Core operational work item with lifecycle states: created → started →
+/// paused/blocked → completed → reopened (MSDM Table 13, Tables 4-5).
+model Task {
+  id                 String   @id @default(cuid()) @map("task_id")
+  organizationId     String   @map("organization_id")
+  departmentId       String   @map("department_id")
+  teamId             String?  @map("team_id")
+  assignedUserId     String   @map("assigned_user_id")
+  createdByUserId    String   @map("created_by_user_id")
+  priorityId         String   @map("priority_id")
+  workflowTemplateId String?  @map("workflow_template_id")
+  title              String
+  description        String?
+  category           String
+  status             String   @default("created")
+  dueDate            DateTime @map("due_date")
+  estimatedMinutes   Int?     @map("estimated_minutes")
+  isBillable         Boolean  @default(false) @map("is_billable")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  department       Department        @relation(fields: [departmentId], references: [id])
+  team             Team?             @relation(fields: [teamId], references: [id])
+  assignedUser     User              @relation("TaskAssignedUser", fields: [assignedUserId], references: [id])
+  createdByUser    User              @relation("TaskCreatorUser", fields: [createdByUserId], references: [id])
+  priority         RefPriority       @relation(fields: [priorityId], references: [id])
+  workflowTemplate WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
+
+  @@map("task")
+  @@schema("public")
+}
+
+/// Operational disruption tracked through a managed lifecycle from reporting
+/// to closure (MSDM Table 13, Tables 6-7).
+model Incident {
+  id               String   @id @default(cuid()) @map("incident_id")
+  organizationId   String   @map("organization_id")
+  departmentId     String   @map("department_id")
+  teamId           String?  @map("team_id")
+  reportedByUserId String   @map("reported_by_user_id")
+  severityLevel    String   @map("severity_level")
+  category         String
+  description      String
+  status           String   @default("reported")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  department     Department   @relation(fields: [departmentId], references: [id])
+  team           Team?        @relation(fields: [teamId], references: [id])
+  reportedByUser User         @relation("IncidentReporter", fields: [reportedByUserId], references: [id])
+
+  @@map("incident")
+  @@schema("public")
+}
+
+/// Early-stage commercial prospect not yet converted into an opportunity
+/// (MSDM Table 13, Table 8).
+model Lead {
+  id                 String   @id @default(cuid()) @map("lead_id")
+  organizationId     String   @map("organization_id")
+  departmentId       String   @map("department_id")
+  createdByUserId    String   @map("created_by_user_id")
+  clientId           String?  @map("client_id")
+  sourceChannel      String   @map("source_channel")
+  estimatedDealValue Decimal? @map("estimated_deal_value")
+  probability        Decimal? @map("probability_percentage")
+  status             String   @default("created")
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization  Organization @relation(fields: [organizationId], references: [id])
+  department    Department   @relation(fields: [departmentId], references: [id])
+  createdByUser User         @relation("LeadCreator", fields: [createdByUserId], references: [id])
+  client        Client?      @relation(fields: [clientId], references: [id])
+
+  // Children
+  opportunities Opportunity[]
+
+  @@map("lead")
+  @@schema("public")
+}
+
+/// Qualified commercial case progressing through evaluation, proposal,
+/// negotiation, and outcome stages (MSDM Table 13, Table 9).
+model Opportunity {
+  id               String   @id @default(cuid()) @map("opportunity_id")
+  organizationId   String   @map("organization_id")
+  departmentId     String   @map("department_id")
+  leadId           String   @map("lead_id")
+  accountManagerId String   @map("account_manager_id")
+  clientId         String?  @map("client_id")
+  currencyId       String   @map("currency_id")
+  estimatedValue   Decimal? @map("estimated_value")
+  proposalValue    Decimal? @map("proposal_value")
+  finalDealValue   Decimal? @map("final_deal_value")
+  status           String   @default("evaluation")
+  lossReason       String?  @map("loss_reason")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  department     Department   @relation(fields: [departmentId], references: [id])
+  lead           Lead         @relation(fields: [leadId], references: [id])
+  accountManager User         @relation("OpportunityManager", fields: [accountManagerId], references: [id])
+  client         Client?      @relation(fields: [clientId], references: [id])
+  currency       RefCurrency  @relation(fields: [currencyId], references: [id])
+
+  @@map("opportunity")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: CAPTURE — Contextual & Resource Entities
+// ============================================================================
+// MSDM Table 13 — project, client, site, asset
+// Build Phase: 2
+// ============================================================================
+
+/// Structured initiative grouping tasks, milestones, and operational
+/// activities under a defined objective (MSDM Table 13).
+model Project {
+  id             String   @id @default(cuid()) @map("project_id")
+  organizationId String   @map("organization_id")
+  departmentId   String?  @map("department_id")
+  name           String
+  description    String?
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  department   Department?  @relation(fields: [departmentId], references: [id])
+
+  // Children
+  projectEvents ProjectEvent[]
+
+  @@map("project")
+  @@schema("public")
+}
+
+/// External stakeholder with whom the organization maintains an operational
+/// or commercial relationship (MSDM Table 13).
+model Client {
+  id             String   @id @default(cuid()) @map("client_id")
+  organizationId String   @map("organization_id")
+  clientTypeId   String   @map("client_type_id")
+  name           String
+  phone          String?
+  email          String?
+  notes          String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  clientType   RefClientType @relation(fields: [clientTypeId], references: [id])
+
+  // Children
+  leads         Lead[]
+  opportunities Opportunity[]
+  clientEvents  ClientEvent[]
+
+  @@map("client")
+  @@schema("public")
+}
+
+/// Physical or logical location where operational activities occur
+/// (MSDM Table 13). In real estate context: a property listing.
+model Site {
+  id             String   @id @default(cuid()) @map("site_id")
+  organizationId String   @map("organization_id")
+  siteTypeId     String   @map("site_type_id")
+  name           String
+  address        String?
+  neighborhood   String?
+  details        String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  siteType     RefSiteType  @relation(fields: [siteTypeId], references: [id])
+
+  // Children
+  siteEvents SiteEvent[]
+
+  @@map("site")
+  @@schema("public")
+}
+
+/// Physical or digital resource used within operational activity
+/// (MSDM Table 13). Example: company vehicle, marketing materials.
+model Asset {
+  id             String   @id @default(cuid()) @map("asset_id")
+  organizationId String   @map("organization_id")
+  assetTypeId    String   @map("asset_type_id")
+  name           String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  assetType    RefAssetType @relation(fields: [assetTypeId], references: [id])
+
+  // Children
+  assetEvents AssetEvent[]
+
+  @@map("asset")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: CAPTURE — Tier 2 Shared Operational Event Table
+// ============================================================================
+// MSDM Tables: 15 (Base Schema) + G-066 Resolution (Tier 2)
+// Build Phase: 3
+// Stores: task, incident, lead, opportunity, workforce, governance events.
+// All 20 base schema fields + entity_type discriminator + JSONB payload.
+// ============================================================================
+
+/// The most important table in the platform. Every operational event captured
+/// by field agents, managers, and system processes lands here.
+/// Uses JSONB payload for Table 12 event-specific fields.
+/// See CONVENTIONS.md B7 (base schema) and B8 (storage tiers).
+model OperationalEvent {
+  id                 String    @id @default(uuid()) @map("event_id")
+  organizationId     String    @map("organization_id")
+  eventHandle        String    @map("event_handle")
+  activityTypeId     String    @map("activity_type_id")
+  sourceModuleHandle String    @map("source_module_handle")
+  userId             String    @map("user_id")
+  createdByUserId    String?   @map("created_by_user_id")
+  departmentId       String    @map("department_id")
+  teamId             String?   @map("team_id")
+  statusId           String    @map("status_id")
+  workflowStatusId   String?   @map("workflow_status_id")
+  eventTimestamp     DateTime  @map("event_timestamp")
+  eventDate          DateTime  @map("event_date") @db.Date
+  recordStatus       String    @default("active") @map("record_status")
+  valueNumeric       Decimal?  @map("value_numeric")
+  unitId             String?   @map("unit_id")
+  valueText          String?   @map("value_text")
+  sourceApp          String    @map("source_app")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+
+  // G-066 Tier 2 extensions
+  entityType String  @map("entity_type")
+  entityId   String? @map("entity_id")
+  payload    Json?
+
+  // Relations
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  department     Department         @relation(fields: [departmentId], references: [id])
+  team           Team?              @relation(fields: [teamId], references: [id])
+  actorUser      User               @relation("EventActor", fields: [userId], references: [id])
+  creatorUser    User?              @relation("EventCreator", fields: [createdByUserId], references: [id])
+  activityType   RefActivityType    @relation(fields: [activityTypeId], references: [id])
+  status         RefStatus          @relation(fields: [statusId], references: [id])
+  workflowStatus RefWorkflowStatus? @relation(fields: [workflowStatusId], references: [id])
+  unit           RefUnit?           @relation(fields: [unitId], references: [id])
+
+  // Single-column indexes
+  @@index([organizationId])
+  @@index([eventHandle])
+  @@index([eventTimestamp])
+  @@index([eventDate])
+  @@index([departmentId])
+  @@index([userId])
+
+  // Compound indexes for BI dashboard query patterns
+  // These prevent full-table scans on the most common analytical queries
+  @@index([organizationId, recordStatus, eventDate])
+  @@index([organizationId, departmentId, eventDate])
+  @@index([organizationId, userId, eventDate])
+  @@index([organizationId, entityType, entityId])
+
+  @@map("operational_event")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: CAPTURE — Tier 1 Dedicated Event-Family Tables
+// ============================================================================
+// MSDM Tables: 15 (Base Schema) + G-066 Resolution (Tier 1) + Table 12
+// Build Phase: 3
+// Each table inherits the 20-field base schema + entity-specific FK +
+// typed columns for Table 12 fields.
+// ============================================================================
+
+/// Events linked to projects: project_update_submitted (MSDM Table 12).
+model ProjectEvent {
+  id                 String    @id @default(uuid()) @map("event_id")
+  organizationId     String    @map("organization_id")
+  eventHandle        String    @map("event_handle")
+  activityTypeId     String    @map("activity_type_id")
+  sourceModuleHandle String    @map("source_module_handle")
+  userId             String    @map("user_id")
+  createdByUserId    String?   @map("created_by_user_id")
+  departmentId       String    @map("department_id")
+  teamId             String?   @map("team_id")
+  statusId           String    @map("status_id")
+  workflowStatusId   String?   @map("workflow_status_id")
+  eventTimestamp     DateTime  @map("event_timestamp")
+  eventDate          DateTime  @map("event_date") @db.Date
+  recordStatus       String    @default("active") @map("record_status")
+  valueNumeric       Decimal?  @map("value_numeric")
+  unitId             String?   @map("unit_id")
+  valueText          String?   @map("value_text")
+  sourceApp          String    @map("source_app")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+
+  // Tier 1: entity-specific FK
+  projectId String @map("project_id")
+
+  // Table 12: project_update_submitted fields
+  milestoneId          String?  @map("milestone_id")
+  completionPercentage Decimal? @map("completion_percentage")
+  progressStatusRag    String?  @map("progress_status_rag")
+  progressNotes        String?  @map("progress_notes")
+
+  // Relations
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  department     Department         @relation(fields: [departmentId], references: [id])
+  team           Team?              @relation(fields: [teamId], references: [id])
+  actorUser      User               @relation("ProjectEventActor", fields: [userId], references: [id])
+  creatorUser    User?              @relation("ProjectEventCreator", fields: [createdByUserId], references: [id])
+  activityType   RefActivityType    @relation(fields: [activityTypeId], references: [id])
+  status         RefStatus          @relation(fields: [statusId], references: [id])
+  workflowStatus RefWorkflowStatus? @relation(fields: [workflowStatusId], references: [id])
+  unit           RefUnit?           @relation(fields: [unitId], references: [id])
+  project        Project            @relation(fields: [projectId], references: [id])
+
+  @@index([organizationId])
+  @@index([projectId])
+  @@index([eventDate])
+  @@map("project_event")
+  @@schema("public")
+}
+
+/// Events linked to clients: client_interaction_logged (MSDM Table 12).
+model ClientEvent {
+  id                 String    @id @default(uuid()) @map("event_id")
+  organizationId     String    @map("organization_id")
+  eventHandle        String    @map("event_handle")
+  activityTypeId     String    @map("activity_type_id")
+  sourceModuleHandle String    @map("source_module_handle")
+  userId             String    @map("user_id")
+  createdByUserId    String?   @map("created_by_user_id")
+  departmentId       String    @map("department_id")
+  teamId             String?   @map("team_id")
+  statusId           String    @map("status_id")
+  workflowStatusId   String?   @map("workflow_status_id")
+  eventTimestamp     DateTime  @map("event_timestamp")
+  eventDate          DateTime  @map("event_date") @db.Date
+  recordStatus       String    @default("active") @map("record_status")
+  valueNumeric       Decimal?  @map("value_numeric")
+  unitId             String?   @map("unit_id")
+  valueText          String?   @map("value_text")
+  sourceApp          String    @map("source_app")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+
+  // Tier 1: entity-specific FK
+  clientId String @map("client_id")
+
+  // Table 12: client_interaction_logged fields
+  interactionType    String?  @map("interaction_type")
+  interactionSubject String?  @map("interaction_subject")
+  interactionNotes   String?  @map("interaction_notes")
+  sentimentScore     Int?     @map("sentiment_score")
+  followUpRequired   Boolean? @map("follow_up_required")
+  followUpDate       DateTime? @map("follow_up_date") @db.Date
+
+  // Relations
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  department     Department         @relation(fields: [departmentId], references: [id])
+  team           Team?              @relation(fields: [teamId], references: [id])
+  actorUser      User               @relation("ClientEventActor", fields: [userId], references: [id])
+  creatorUser    User?              @relation("ClientEventCreator", fields: [createdByUserId], references: [id])
+  activityType   RefActivityType    @relation(fields: [activityTypeId], references: [id])
+  status         RefStatus          @relation(fields: [statusId], references: [id])
+  workflowStatus RefWorkflowStatus? @relation(fields: [workflowStatusId], references: [id])
+  unit           RefUnit?           @relation(fields: [unitId], references: [id])
+  client         Client             @relation(fields: [clientId], references: [id])
+
+  @@index([organizationId])
+  @@index([clientId])
+  @@index([eventDate])
+  @@map("client_event")
+  @@schema("public")
+}
+
+/// Events linked to sites/properties (MSDM Table 12).
+/// Currently no site-specific events in Table 12, but table exists
+/// for forward compatibility per G-066 Tier 1 architecture.
+model SiteEvent {
+  id                 String    @id @default(uuid()) @map("event_id")
+  organizationId     String    @map("organization_id")
+  eventHandle        String    @map("event_handle")
+  activityTypeId     String    @map("activity_type_id")
+  sourceModuleHandle String    @map("source_module_handle")
+  userId             String    @map("user_id")
+  createdByUserId    String?   @map("created_by_user_id")
+  departmentId       String    @map("department_id")
+  teamId             String?   @map("team_id")
+  statusId           String    @map("status_id")
+  workflowStatusId   String?   @map("workflow_status_id")
+  eventTimestamp     DateTime  @map("event_timestamp")
+  eventDate          DateTime  @map("event_date") @db.Date
+  recordStatus       String    @default("active") @map("record_status")
+  valueNumeric       Decimal?  @map("value_numeric")
+  unitId             String?   @map("unit_id")
+  valueText          String?   @map("value_text")
+  sourceApp          String    @map("source_app")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+
+  // Tier 1: entity-specific FK
+  siteId String @map("site_id")
+
+  // Relations
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  department     Department         @relation(fields: [departmentId], references: [id])
+  team           Team?              @relation(fields: [teamId], references: [id])
+  actorUser      User               @relation("SiteEventActor", fields: [userId], references: [id])
+  creatorUser    User?              @relation("SiteEventCreator", fields: [createdByUserId], references: [id])
+  activityType   RefActivityType    @relation(fields: [activityTypeId], references: [id])
+  status         RefStatus          @relation(fields: [statusId], references: [id])
+  workflowStatus RefWorkflowStatus? @relation(fields: [workflowStatusId], references: [id])
+  unit           RefUnit?           @relation(fields: [unitId], references: [id])
+  site           Site               @relation(fields: [siteId], references: [id])
+
+  @@index([organizationId])
+  @@index([siteId])
+  @@index([eventDate])
+  @@map("site_event")
+  @@schema("public")
+}
+
+/// Events linked to assets: asset_usage_recorded (MSDM Table 12).
+model AssetEvent {
+  id                 String    @id @default(uuid()) @map("event_id")
+  organizationId     String    @map("organization_id")
+  eventHandle        String    @map("event_handle")
+  activityTypeId     String    @map("activity_type_id")
+  sourceModuleHandle String    @map("source_module_handle")
+  userId             String    @map("user_id")
+  createdByUserId    String?   @map("created_by_user_id")
+  departmentId       String    @map("department_id")
+  teamId             String?   @map("team_id")
+  statusId           String    @map("status_id")
+  workflowStatusId   String?   @map("workflow_status_id")
+  eventTimestamp     DateTime  @map("event_timestamp")
+  eventDate          DateTime  @map("event_date") @db.Date
+  recordStatus       String    @default("active") @map("record_status")
+  valueNumeric       Decimal?  @map("value_numeric")
+  unitId             String?   @map("unit_id")
+  valueText          String?   @map("value_text")
+  sourceApp          String    @map("source_app")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+
+  // Tier 1: entity-specific FK
+  assetId String @map("asset_id")
+
+  // Table 12: asset_usage_recorded fields
+  quantityUsed    Decimal? @map("quantity_used")
+  usageUnitId     String?  @map("usage_unit_id")
+  relatedTaskId   String?  @map("related_task_id")
+  wastePercentage Decimal? @map("waste_percentage")
+
+  // Relations
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  department     Department         @relation(fields: [departmentId], references: [id])
+  team           Team?              @relation(fields: [teamId], references: [id])
+  actorUser      User               @relation("AssetEventActor", fields: [userId], references: [id])
+  creatorUser    User?              @relation("AssetEventCreator", fields: [createdByUserId], references: [id])
+  activityType   RefActivityType    @relation(fields: [activityTypeId], references: [id])
+  status         RefStatus          @relation(fields: [statusId], references: [id])
+  workflowStatus RefWorkflowStatus? @relation(fields: [workflowStatusId], references: [id])
+  unit           RefUnit?           @relation(fields: [unitId], references: [id])
+  asset          Asset              @relation(fields: [assetId], references: [id])
+
+  @@index([organizationId])
+  @@index([assetId])
+  @@index([eventDate])
+  @@map("asset_event")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: AUDIT — Immutable Audit Log
+// ============================================================================
+// MSDM Table 32 (Audit Logging Model)
+// Build Phase: 4
+// Append-only table in the audit schema. No UPDATE or DELETE. Ever.
+// ============================================================================
+
+/// Every mutation in the app schema generates an audit entry here.
+/// This table is IMMUTABLE — append-only by design (CONVENTIONS.md B12).
+/// A database trigger should enforce the no-update/no-delete constraint.
+model AuditEntry {
+  id                String   @id @default(uuid()) @map("audit_id")
+  tableName         String   @map("table_name")
+  recordId          String   @map("record_id")
+  action            String   // CREATE | UPDATE | SOFT_DELETE
+  changedFields     Json?    @map("changed_fields")
+  performedByUserId String   @map("performed_by_user_id")
+  organizationId    String   @map("organization_id")
+  timestamp         DateTime @default(now())
+
+  // Relations
+  performedByUser User         @relation(fields: [performedByUserId], references: [id])
+  organization    Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@index([tableName, recordId])
+  @@index([timestamp])
+  @@map("audit_entry")
+  @@schema("audit")
 }
