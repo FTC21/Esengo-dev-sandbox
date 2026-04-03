@@ -16,7 +16,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createClient } from "@supabase/supabase-js";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -1308,7 +1308,7 @@ async function seedProjects() {
 }
 
 // ============================================================================
-// STEP 12: Assets (3 total)
+// STEP 13: Assets (3 total)
 // ============================================================================
 
 async function seedAssets() {
@@ -1361,6 +1361,1066 @@ async function seedAssets() {
 
 // ============================================================================
 
+// ============================================================================
+// CHUNK 3 — Steps 14-16: Entity Records + Operational Events + Tier 1 Events
+// ============================================================================
+// Add these functions to prisma/seed.ts AFTER the Chunk 2 functions
+// and BEFORE the main() function.
+// Then uncomment the Chunk 3 calls in main().
+// ============================================================================
+
+// Helper: Create a UTC date from Abidjan local time (UTC±0, no DST)
+function dt(dateStr: string): Date {
+  return new Date(`${dateStr}:00.000Z`);
+}
+
+// Helper: Extract just the date portion for eventDate field
+function dateOnly(dateStr: string): Date {
+  return new Date(`${dateStr.split("T")[0]}T00:00:00.000Z`);
+}
+
+// ============================================================================
+// STEP 14: Entity Records — created BEFORE lifecycle events
+// ============================================================================
+// Entity-before-event pattern: tasks, incidents, leads, opportunities must
+// exist as database records before any operational_event references them.
+// ============================================================================
+
+async function seedEntityRecords() {
+  console.log("📦 Step 14: Seeding entity records (tasks, incidents, leads, opportunities)...");
+
+  // --- Get references ---
+  const alpha = await prisma.organization.findUniqueOrThrow({ where: { slug: "alpha-immobilier" } });
+  const beta = await prisma.organization.findUniqueOrThrow({ where: { slug: "beta-proprietes" } });
+
+  const alphaVentes = await prisma.department.findFirstOrThrow({
+    where: { name: "Département Ventes", organizationId: alpha.id },
+  });
+  const alphaLocation = await prisma.department.findFirstOrThrow({
+    where: { name: "Département Location", organizationId: alpha.id },
+  });
+  const betaResidentiel = await prisma.department.findFirstOrThrow({
+    where: { name: "Département Résidentiel Premium", organizationId: beta.id },
+  });
+  const betaLocatif = await prisma.department.findFirstOrThrow({
+    where: { name: "Département Gestion Locative", organizationId: beta.id },
+  });
+
+  // Users
+  const kouadio = await prisma.user.findUniqueOrThrow({ where: { email: "kouadio.yao@alpha-immo.ci" } });
+  const traore = await prisma.user.findUniqueOrThrow({ where: { email: "traore.aminata@alpha-immo.ci" } });
+  const kone = await prisma.user.findUniqueOrThrow({ where: { email: "kone.ibrahim@alpha-immo.ci" } });
+  const bamba = await prisma.user.findUniqueOrThrow({ where: { email: "bamba.fatou@alpha-immo.ci" } });
+  const nguessan = await prisma.user.findUniqueOrThrow({ where: { email: "nguessan.aya@beta-prop.ci" } });
+  const dembele = await prisma.user.findUniqueOrThrow({ where: { email: "dembele.moussa@beta-prop.ci" } });
+  const coulibaly = await prisma.user.findUniqueOrThrow({ where: { email: "coulibaly.mariam@beta-prop.ci" } });
+  const diallo = await prisma.user.findUniqueOrThrow({ where: { email: "diallo.sekou@beta-prop.ci" } });
+
+  // Priorities
+  const high = await prisma.refPriority.findUniqueOrThrow({ where: { handle: "high" } });
+  const medium = await prisma.refPriority.findUniqueOrThrow({ where: { handle: "medium" } });
+  const low = await prisma.refPriority.findUniqueOrThrow({ where: { handle: "low" } });
+  const critical = await prisma.refPriority.findUniqueOrThrow({ where: { handle: "critical" } });
+
+  // Workflow templates
+  const wfTask = await prisma.workflowTemplate.findUniqueOrThrow({ where: { handle: "wf_task_standard" } });
+
+  // Clients
+  const clients = await prisma.client.findMany();
+  const konan = clients.find(c => c.name === "M. Konan Kouamé")!;
+  const sciPlateau = clients.find(c => c.name === "SCI Plateau Invest")!;
+  const sangare = clients.find(c => c.name === "M. Sangaré Bakary")!;
+
+  // Currency
+  const xof = await prisma.refCurrency.findUniqueOrThrow({ where: { handle: "XOF" } });
+
+  // --- 14.1 Task Entity Records (6 tasks) ---
+  console.log("  Creating 6 task records...");
+
+  await prisma.task.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaVentes.id, teamId: (await prisma.team.findFirstOrThrow({ where: { name: "Équipe Cocody-Riviera" } })).id,
+      assignedUserId: kouadio.id, createdByUserId: kone.id, priorityId: high.id, workflowTemplateId: wfTask.id,
+      title: "Organiser visite Appt T4 Riviera Golf pour M. Konan", category: "property_visit", status: "created",
+      dueDate: new Date("2026-03-05"),
+    },
+  });
+
+  await prisma.task.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaLocation.id, teamId: (await prisma.team.findFirstOrThrow({ where: { name: "Équipe Plateau-Zone4" } })).id,
+      assignedUserId: traore.id, createdByUserId: bamba.id, priorityId: medium.id, workflowTemplateId: wfTask.id,
+      title: "Inspection trimestrielle Appt T3 Zone 4", category: "maintenance_coordination", status: "created",
+      dueDate: new Date("2026-03-10"),
+    },
+  });
+
+  await prisma.task.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaVentes.id,
+      assignedUserId: kouadio.id, createdByUserId: kone.id, priorityId: low.id, workflowTemplateId: wfTask.id,
+      title: "Préparer dossier comparatif marché Cocody", category: "market_research", status: "created",
+      dueDate: new Date("2026-03-13"),
+    },
+  });
+
+  await prisma.task.create({
+    data: {
+      organizationId: beta.id, departmentId: betaResidentiel.id, teamId: (await prisma.team.findFirstOrThrow({ where: { name: "Équipe Ambassades" } })).id,
+      assignedUserId: nguessan.id, createdByUserId: diallo.id, priorityId: critical.id, workflowTemplateId: wfTask.id,
+      title: "Organiser visite privée Villa Prestige Ambassades", category: "property_visit", status: "created",
+      dueDate: new Date("2026-03-06"),
+    },
+  });
+
+  await prisma.task.create({
+    data: {
+      organizationId: beta.id, departmentId: betaLocatif.id, teamId: (await prisma.team.findFirstOrThrow({ where: { name: "Équipe Villas" } })).id,
+      assignedUserId: dembele.id, createdByUserId: coulibaly.id, priorityId: high.id, workflowTemplateId: wfTask.id,
+      title: "Préparer état des lieux Villa Meublée Deux Plateaux", category: "contract_preparation", status: "created",
+      dueDate: new Date("2026-03-07"),
+    },
+  });
+
+  await prisma.task.create({
+    data: {
+      organizationId: beta.id, departmentId: betaLocatif.id, teamId: (await prisma.team.findFirstOrThrow({ where: { name: "Équipe Villas" } })).id,
+      assignedUserId: dembele.id, createdByUserId: coulibaly.id, priorityId: medium.id, workflowTemplateId: wfTask.id,
+      title: "Suivi premier loyer Groupe Sahel SA", category: "payment_follow_up", status: "created",
+      dueDate: new Date("2026-03-20"),
+    },
+  });
+
+  // --- 14.2 Incident Entity Records (2 incidents) ---
+  console.log("  Creating 2 incident records...");
+
+  await prisma.incident.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaLocation.id,
+      reportedByUserId: traore.id, severityLevel: "high", category: "maintenance",
+      description: "Fuite d'eau importante salle de bain Appt T3 Zone 4 — plafond voisin endommagé",
+      status: "reported",
+    },
+  });
+
+  await prisma.incident.create({
+    data: {
+      organizationId: beta.id, departmentId: betaLocatif.id,
+      reportedByUserId: dembele.id, severityLevel: "medium", category: "security",
+      description: "Portail cassé Résidence Palm Deux Plateaux — signalé par gardien",
+      status: "reported",
+    },
+  });
+
+  // --- 14.3 Lead Entity Records (4 leads) ---
+  console.log("  Creating 4 lead records...");
+
+  await prisma.lead.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaVentes.id,
+      createdByUserId: kouadio.id, clientId: konan.id,
+      sourceChannel: "referral", estimatedDealValue: 85000000, status: "created",
+      notes: "M. Konan Kouamé — referred by friend, looking for Cocody apartment",
+    },
+  });
+
+  await prisma.lead.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaLocation.id,
+      createdByUserId: traore.id, clientId: sciPlateau.id,
+      sourceChannel: "cold_call", estimatedDealValue: 18000000, status: "created",
+      notes: "SCI Plateau Invest — prospect for Plateau commercial space (annual rental)",
+    },
+  });
+
+  await prisma.lead.create({
+    data: {
+      organizationId: beta.id, departmentId: betaResidentiel.id,
+      createdByUserId: nguessan.id, clientId: sangare.id,
+      sourceChannel: "referral", estimatedDealValue: 350000000, status: "created",
+      notes: "M. Sangaré — expatriate returning, looking for luxury villa",
+    },
+  });
+
+  await prisma.lead.create({
+    data: {
+      organizationId: beta.id, departmentId: betaLocatif.id,
+      createdByUserId: nguessan.id,
+      sourceChannel: "website", estimatedDealValue: 36000000, status: "created",
+      notes: "Prospect for villa rental via website inquiry (annual value)",
+    },
+  });
+
+  // --- 14.4 Opportunity Entity Records (3 opportunities) ---
+  console.log("  Creating 3 opportunity records...");
+
+  const leads = await prisma.lead.findMany();
+  const leadA1 = leads.find(l => l.clientId === konan.id)!;
+  const leadB1 = leads.find(l => l.clientId === sangare.id)!;
+  const leadB2 = leads.find(l => l.notes?.includes("website inquiry"))!;
+
+  await prisma.opportunity.create({
+    data: {
+      organizationId: alpha.id, departmentId: alphaVentes.id,
+      leadId: leadA1.id, accountManagerId: kouadio.id, clientId: konan.id, currencyId: xof.id,
+      estimatedValue: 85000000, status: "evaluation",
+    },
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      organizationId: beta.id, departmentId: betaResidentiel.id,
+      leadId: leadB1.id, accountManagerId: nguessan.id, clientId: sangare.id, currencyId: xof.id,
+      estimatedValue: 350000000, status: "evaluation",
+    },
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      organizationId: beta.id, departmentId: betaLocatif.id,
+      leadId: leadB2.id, accountManagerId: nguessan.id, currencyId: xof.id,
+      estimatedValue: 36000000, status: "evaluation",
+    },
+  });
+
+  console.log("✅ Step 14: Entity records seeded (6 tasks, 2 incidents, 4 leads, 3 opportunities).");
+}
+
+// ============================================================================
+// STEP 15: Tier 2 Operational Events (operational_event table)
+// ============================================================================
+// All events carry the 20-field Table 15 base schema.
+// Event-specific data goes in the JSONB payload column.
+// ============================================================================
+
+async function seedOperationalEvents() {
+  console.log("📦 Step 15: Seeding operational events...");
+
+  // --- Get all references needed ---
+  const alpha = await prisma.organization.findUniqueOrThrow({ where: { slug: "alpha-immobilier" } });
+  const beta = await prisma.organization.findUniqueOrThrow({ where: { slug: "beta-proprietes" } });
+
+  const alphaVentes = await prisma.department.findFirstOrThrow({ where: { name: "Département Ventes", organizationId: alpha.id } });
+  const alphaLocation = await prisma.department.findFirstOrThrow({ where: { name: "Département Location", organizationId: alpha.id } });
+  const betaResidentiel = await prisma.department.findFirstOrThrow({ where: { name: "Département Résidentiel Premium", organizationId: beta.id } });
+  const betaLocatif = await prisma.department.findFirstOrThrow({ where: { name: "Département Gestion Locative", organizationId: beta.id } });
+
+  const cocodyTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Cocody-Riviera" } });
+  const plateauTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Plateau-Zone4" } });
+  const ambassadesTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Ambassades" } });
+  const villasTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Villas" } });
+
+  const kouadio = await prisma.user.findUniqueOrThrow({ where: { email: "kouadio.yao@alpha-immo.ci" } });
+  const traore = await prisma.user.findUniqueOrThrow({ where: { email: "traore.aminata@alpha-immo.ci" } });
+  const kone = await prisma.user.findUniqueOrThrow({ where: { email: "kone.ibrahim@alpha-immo.ci" } });
+  const bamba = await prisma.user.findUniqueOrThrow({ where: { email: "bamba.fatou@alpha-immo.ci" } });
+  const nguessan = await prisma.user.findUniqueOrThrow({ where: { email: "nguessan.aya@beta-prop.ci" } });
+  const dembele = await prisma.user.findUniqueOrThrow({ where: { email: "dembele.moussa@beta-prop.ci" } });
+  const coulibaly = await prisma.user.findUniqueOrThrow({ where: { email: "coulibaly.mariam@beta-prop.ci" } });
+  const diallo = await prisma.user.findUniqueOrThrow({ where: { email: "diallo.sekou@beta-prop.ci" } });
+
+  const statusActive = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "active" } });
+  const statusCompleted = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "completed" } });
+  const statusInProgress = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "in_progress" } });
+  const statusPending = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "pending" } });
+  const statusBlocked = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "blocked" } });
+
+  const atPropertyVisit = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "property_visit" } });
+  const atClientMeeting = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "client_meeting" } });
+  const atMaintenance = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "maintenance_coordination" } });
+  const atMarketResearch = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "market_research" } });
+  const atContract = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "contract_preparation" } });
+  const atPayment = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "payment_follow_up" } });
+  const atAdmin = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "administrative" } });
+
+  const unitKm = await prisma.refUnit.findUniqueOrThrow({ where: { handle: "km" } });
+  const unitUnits = await prisma.refUnit.findUniqueOrThrow({ where: { handle: "units" } });
+
+  // Get entity records for FK references
+  const tasks = await prisma.task.findMany();
+  const taskA1 = tasks.find(t => t.title.includes("Riviera Golf"))!;
+  const taskA2 = tasks.find(t => t.title.includes("trimestrielle"))!;
+  const taskA3 = tasks.find(t => t.title.includes("comparatif"))!;
+  const taskB1 = tasks.find(t => t.title.includes("Villa Prestige"))!;
+  const taskB2 = tasks.find(t => t.title.includes("état des lieux"))!;
+  const taskB3 = tasks.find(t => t.title.includes("premier loyer"))!;
+
+  const incidents = await prisma.incident.findMany();
+  const incidentA1 = incidents.find(i => i.category === "maintenance")!;
+  const incidentB1 = incidents.find(i => i.category === "security")!;
+
+  const leads = await prisma.lead.findMany();
+  const leadA1 = leads.find(l => l.sourceChannel === "referral" && l.organizationId === alpha.id)!;
+  const leadA2 = leads.find(l => l.sourceChannel === "cold_call")!;
+  const leadB1 = leads.find(l => l.sourceChannel === "referral" && l.organizationId === beta.id)!;
+  const leadB2 = leads.find(l => l.sourceChannel === "website")!;
+
+  const opps = await prisma.opportunity.findMany();
+  const oppA1 = opps.find(o => o.organizationId === alpha.id)!;
+  const oppB1 = opps.find(o => o.estimatedValue?.toString() === "350000000")!;
+  const oppB2 = opps.find(o => o.estimatedValue?.toString() === "36000000")!;
+
+  // Base event builder
+  function ev(overrides: {
+    orgId: string; deptId: string; teamId?: string | null;
+    userId: string; createdByUserId?: string | null;
+    eventHandle: string; sourceModule: string; activityTypeId: string;
+    statusId: string; entityType: string; entityId?: string | null;
+    timestamp: string; sourceApp: string; recordStatus?: string;
+    payload?: Prisma.InputJsonValue;
+    valueNumeric?: number; unitId?: string; valueText?: string;
+  }) {
+    return {
+      organizationId: overrides.orgId,
+      departmentId: overrides.deptId,
+      teamId: overrides.teamId ?? null,
+      userId: overrides.userId,
+      createdByUserId: overrides.createdByUserId ?? null,
+      eventHandle: overrides.eventHandle,
+      sourceModuleHandle: overrides.sourceModule,
+      activityTypeId: overrides.activityTypeId,
+      statusId: overrides.statusId,
+      entityType: overrides.entityType,
+      entityId: overrides.entityId ?? null,
+      eventTimestamp: dt(overrides.timestamp),
+      eventDate: dateOnly(overrides.timestamp),
+      sourceApp: overrides.sourceApp,
+      recordStatus: overrides.recordStatus ?? "active",
+      payload: overrides.payload,
+      valueNumeric: overrides.valueNumeric ?? null,
+      unitId: overrides.unitId ?? null,
+      valueText: overrides.valueText ?? null,
+    };
+  }
+
+  const events = [
+    // ================================================================
+    // ALPHA IMMOBILIER — Scenario A1: Successful Property Sale
+    // ================================================================
+    // A1-1: Kouadio checks in
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-03T08:15", sourceApp: "mobile_app" }),
+    // A1-2: Lead created
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "lead_created", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusActive.id, entityType: "lead", entityId: leadA1.id,
+      timestamp: "2026-03-03T08:30", sourceApp: "mobile_app",
+      payload: { source_channel: "referral", estimated_deal_value: 85000000 } }),
+    // A1-3: Task created by supervisor
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kone.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusActive.id, entityType: "task", entityId: taskA1.id,
+      timestamp: "2026-03-03T09:00", sourceApp: "web_portal",
+      payload: { assigned_to: kouadio.id, priority: "high", due_date: "2026-03-05" } }),
+    // A1-4: Task started
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusInProgress.id, entityType: "task", entityId: taskA1.id,
+      timestamp: "2026-03-03T09:15", sourceApp: "mobile_app" }),
+    // A1-5: Kouadio checks out
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-03T17:30", sourceApp: "mobile_app",
+      payload: { worked_hours: 9.25 } }),
+    // A1-6: Kouadio checks in day 2
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-05T08:00", sourceApp: "mobile_app" }),
+    // A1-7: Task paused (client late)
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_paused", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusPending.id, entityType: "task", entityId: taskA1.id,
+      timestamp: "2026-03-05T10:00", sourceApp: "mobile_app",
+      payload: { pause_reason_category: "awaiting_input", pause_notes: "Client stuck in traffic, Riviera Golf" } }),
+    // A1-8: Task resumed
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_resumed", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusInProgress.id, entityType: "task", entityId: taskA1.id,
+      timestamp: "2026-03-05T10:45", sourceApp: "mobile_app",
+      payload: { resumed_from_state: "paused" } }),
+    // A1-9: Task completed
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusCompleted.id, entityType: "task", entityId: taskA1.id,
+      timestamp: "2026-03-05T11:30", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 150, quality_rating_score: 4, completion_validation_status: "validated" } }),
+    // A1-10: Lead qualified
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kone.id,
+      eventHandle: "lead_qualified", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, entityType: "lead", entityId: leadA1.id,
+      timestamp: "2026-03-05T14:00", sourceApp: "web_portal",
+      payload: { qualification_criteria_met: "Budget confirmé ≥80M XOF, délai Q1 2026, financement pré-approuvé par SGBCI" } }),
+    // A1-11: Opportunity evaluation started
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "opportunity_evaluation_started", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppA1.id,
+      timestamp: "2026-03-06T09:00", sourceApp: "web_portal" }),
+    // A1-12: Opportunity proposal submitted
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "opportunity_proposal_submitted", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppA1.id,
+      timestamp: "2026-03-08T14:00", sourceApp: "web_portal",
+      payload: { proposal_value: 82000000, proposal_currency: "XOF" } }),
+    // A1-13: Opportunity negotiation started
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "opportunity_negotiation_started", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppA1.id,
+      timestamp: "2026-03-10T10:00", sourceApp: "web_portal" }),
+    // A1-14: Opportunity closed won
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "opportunity_closed_won", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusCompleted.id, entityType: "opportunity", entityId: oppA1.id,
+      timestamp: "2026-03-14T16:00", sourceApp: "web_portal",
+      payload: { final_deal_value: 83500000, deal_currency: "XOF" } }),
+    // A1-15: Kouadio checks out day 2
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-05T17:45", sourceApp: "mobile_app",
+      payload: { worked_hours: 9.75 } }),
+
+    // ================================================================
+    // ALPHA — Scenario A2: Rental with Incident
+    // ================================================================
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: bamba.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atMaintenance.id, statusId: statusActive.id, entityType: "task", entityId: taskA2.id,
+      timestamp: "2026-03-04T08:30", sourceApp: "web_portal" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atMaintenance.id, statusId: statusInProgress.id, entityType: "task", entityId: taskA2.id,
+      timestamp: "2026-03-07T09:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "incident_reported", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusActive.id, entityType: "incident", entityId: incidentA1.id,
+      timestamp: "2026-03-07T10:30", sourceApp: "mobile_app",
+      payload: { severity_level: "high", category: "maintenance" },
+      valueText: "Fuite d'eau importante dans la salle de bain — plafond du voisin en dessous endommagé" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "task_blocked", sourceModule: "operational_task_execution",
+      activityTypeId: atMaintenance.id, statusId: statusBlocked.id, entityType: "task", entityId: taskA2.id,
+      timestamp: "2026-03-07T11:00", sourceApp: "mobile_app",
+      payload: { blocked_reason_category: "dependency", related_incident_id: incidentA1.id } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: kone.id,
+      eventHandle: "incident_investigation_started", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusInProgress.id, entityType: "incident", entityId: incidentA1.id,
+      timestamp: "2026-03-07T14:00", sourceApp: "web_portal" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: kone.id,
+      eventHandle: "incident_blocked", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusBlocked.id, entityType: "incident", entityId: incidentA1.id,
+      timestamp: "2026-03-08T09:00", sourceApp: "web_portal",
+      payload: { blocked_reason_category: "resource_gap", escalation_required: false } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: kone.id,
+      eventHandle: "incident_resolved", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusCompleted.id, entityType: "incident", entityId: incidentA1.id,
+      timestamp: "2026-03-10T11:00", sourceApp: "mobile_app",
+      payload: { resolution_description: "Fuite réparée par plombier Ets. Diakité, joints remplacés, test étanchéité OK" },
+      valueNumeric: 175000 }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: bamba.id,
+      eventHandle: "incident_closed", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusCompleted.id, entityType: "incident", entityId: incidentA1.id,
+      timestamp: "2026-03-11T09:00", sourceApp: "web_portal",
+      payload: { closure_validation_status: "validated" } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atMaintenance.id, statusId: statusCompleted.id, entityType: "task", entityId: taskA2.id,
+      timestamp: "2026-03-11T10:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 90, quality_rating_score: 3, completion_validation_status: "validated" } }),
+
+    // ================================================================
+    // ALPHA — Scenario A3: Lost Deal
+    // ================================================================
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "lead_created", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusActive.id, entityType: "lead", entityId: leadA2.id,
+      timestamp: "2026-03-06T09:30", sourceApp: "mobile_app",
+      payload: { source_channel: "cold_call", estimated_deal_value: 18000000 } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: bamba.id,
+      eventHandle: "lead_disqualified", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, entityType: "lead", entityId: leadA2.id,
+      timestamp: "2026-03-09T10:00", sourceApp: "web_portal",
+      payload: { disqualification_reason: "budget" },
+      valueText: "Budget client 8M XOF/an — minimum requis 15M XOF/an pour bureau Plateau 95m²" }),
+
+    // ================================================================
+    // ALPHA — Scenario A4: Task Modification + Reopening
+    // ================================================================
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kone.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusActive.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-10T08:30", sourceApp: "web_portal" }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusInProgress.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-10T14:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: bamba.id,
+      eventHandle: "task_updated", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusInProgress.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-11T09:00", sourceApp: "web_portal",
+      payload: { change_type: "priority_change", previous_value: "low", new_value: "high" } }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusCompleted.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-12T16:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 480, quality_rating_score: 3, completion_validation_status: "rejected" } }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: bamba.id,
+      eventHandle: "task_reopened", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusActive.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-13T09:00", sourceApp: "web_portal",
+      payload: { reopen_reason: "Données de prix incomplètes pour Riviera 3 et Riviera Faya — manque comparables récents", rework_category: "quality_issue" } }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atMarketResearch.id, statusId: statusCompleted.id, entityType: "task", entityId: taskA3.id,
+      timestamp: "2026-03-14T17:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 240, quality_rating_score: 5, completion_validation_status: "validated" } }),
+
+    // ================================================================
+    // ALPHA — Scenario A6: Traoré Attendance (6 check-in/out pairs)
+    // ================================================================
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-04T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-04T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-05T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-05T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-07T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-07T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-10T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-10T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-11T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-11T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+
+    // ================================================================
+    // ALPHA — Governance edge cases (1 quarantined, 1 archived)
+    // ================================================================
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "validation_failed", sourceModule: "data_quality_monitoring",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "governance",
+      timestamp: "2026-03-09T10:00", sourceApp: "system_automation", recordStatus: "quarantined",
+      payload: { validation_rule: "required_field_check", affected_field: "department_id" } }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "data_corrected", sourceModule: "data_quality_monitoring",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "governance",
+      timestamp: "2026-03-09T10:05", sourceApp: "mobile_app" }),
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "validation_passed", sourceModule: "data_quality_monitoring",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "governance",
+      timestamp: "2026-03-18T14:00", sourceApp: "system_automation" }),
+    // Archived duplicate
+    ev({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+      eventHandle: "asset_usage_recorded", sourceModule: "resource_asset_usage_tracking",
+      activityTypeId: atPropertyVisit.id, statusId: statusActive.id, entityType: "asset",
+      timestamp: "2026-03-15T11:00", sourceApp: "mobile_app", recordStatus: "archived",
+      valueNumeric: 45, unitId: unitKm.id,
+      valueText: "Duplicate entry — agent submitted twice. Archived to exclude from KPIs." }),
+
+    // ================================================================
+    // BETA — Scenario B1: Premium Villa Sale
+    // ================================================================
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "lead_created", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusActive.id, entityType: "lead", entityId: leadB1.id,
+      timestamp: "2026-03-03T08:30", sourceApp: "mobile_app",
+      payload: { source_channel: "referral", estimated_deal_value: 350000000 } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: diallo.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusActive.id, entityType: "task", entityId: taskB1.id,
+      timestamp: "2026-03-04T14:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusInProgress.id, entityType: "task", entityId: taskB1.id,
+      timestamp: "2026-03-05T10:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atPropertyVisit.id, statusId: statusCompleted.id, entityType: "task", entityId: taskB1.id,
+      timestamp: "2026-03-06T15:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 180, quality_rating_score: 5, completion_validation_status: "validated" } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: diallo.id,
+      eventHandle: "lead_qualified", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, entityType: "lead", entityId: leadB1.id,
+      timestamp: "2026-03-07T09:00", sourceApp: "web_portal",
+      payload: { qualification_criteria_met: "Budget confirmé >300M XOF, préférence quartier Ambassades" } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_evaluation_started", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppB1.id,
+      timestamp: "2026-03-07T10:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_proposal_submitted", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppB1.id,
+      timestamp: "2026-03-10T14:00", sourceApp: "web_portal",
+      payload: { proposal_value: 340000000, proposal_currency: "XOF" } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_negotiation_started", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppB1.id,
+      timestamp: "2026-03-12T10:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_closed_won", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusCompleted.id, entityType: "opportunity", entityId: oppB1.id,
+      timestamp: "2026-03-18T11:00", sourceApp: "web_portal",
+      payload: { final_deal_value: 335000000, deal_currency: "XOF" } }),
+
+    // ================================================================
+    // BETA — Scenario B2: Villa Rental Onboarding
+    // ================================================================
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: coulibaly.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atContract.id, statusId: statusActive.id, entityType: "task", entityId: taskB2.id,
+      timestamp: "2026-03-04T09:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "task", entityId: taskB2.id,
+      timestamp: "2026-03-05T09:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_paused", sourceModule: "operational_task_execution",
+      activityTypeId: atContract.id, statusId: statusPending.id, entityType: "task", entityId: taskB2.id,
+      timestamp: "2026-03-05T14:00", sourceApp: "mobile_app",
+      payload: { pause_reason_category: "awaiting_input", pause_notes: "Waiting for landlord Mme Fofana to provide keys" } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_resumed", sourceModule: "operational_task_execution",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "task", entityId: taskB2.id,
+      timestamp: "2026-03-06T09:00", sourceApp: "mobile_app",
+      payload: { resumed_from_state: "paused" } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atContract.id, statusId: statusCompleted.id, entityType: "task", entityId: taskB2.id,
+      timestamp: "2026-03-06T16:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 420, quality_rating_score: 4, completion_validation_status: "validated" } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: coulibaly.id,
+      eventHandle: "task_created", sourceModule: "operational_task_execution",
+      activityTypeId: atPayment.id, statusId: statusActive.id, entityType: "task", entityId: taskB3.id,
+      timestamp: "2026-03-10T09:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_started", sourceModule: "operational_task_execution",
+      activityTypeId: atPayment.id, statusId: statusInProgress.id, entityType: "task", entityId: taskB3.id,
+      timestamp: "2026-03-17T09:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "task_completed", sourceModule: "operational_task_execution",
+      activityTypeId: atPayment.id, statusId: statusCompleted.id, entityType: "task", entityId: taskB3.id,
+      timestamp: "2026-03-17T15:00", sourceApp: "mobile_app",
+      payload: { actual_time_minutes: 30, quality_rating_score: 5, completion_validation_status: "validated" } }),
+
+    // ================================================================
+    // BETA — Scenario B3: Incident
+    // ================================================================
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "incident_reported", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusActive.id, entityType: "incident", entityId: incidentB1.id,
+      timestamp: "2026-03-11T08:00", sourceApp: "mobile_app",
+      payload: { severity_level: "medium", category: "security" } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: coulibaly.id,
+      eventHandle: "incident_investigation_started", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusInProgress.id, entityType: "incident", entityId: incidentB1.id,
+      timestamp: "2026-03-11T10:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: coulibaly.id,
+      eventHandle: "incident_resolved", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusCompleted.id, entityType: "incident", entityId: incidentB1.id,
+      timestamp: "2026-03-12T14:00", sourceApp: "mobile_app",
+      payload: { resolution_description: "Gate repaired by Ets. Soudure Konaté" },
+      valueNumeric: 85000 }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: diallo.id,
+      eventHandle: "incident_closed", sourceModule: "incident_issue_reporting",
+      activityTypeId: atMaintenance.id, statusId: statusCompleted.id, entityType: "incident", entityId: incidentB1.id,
+      timestamp: "2026-03-13T09:00", sourceApp: "web_portal",
+      payload: { closure_validation_status: "validated" } }),
+
+    // ================================================================
+    // BETA — Scenario B4: Lost Opportunity
+    // ================================================================
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: nguessan.id,
+      eventHandle: "lead_created", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusActive.id, entityType: "lead", entityId: leadB2.id,
+      timestamp: "2026-03-08T09:00", sourceApp: "mobile_app",
+      payload: { source_channel: "website", estimated_deal_value: 36000000 } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: diallo.id,
+      eventHandle: "lead_qualified", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, entityType: "lead", entityId: leadB2.id,
+      timestamp: "2026-03-11T14:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_evaluation_started", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atClientMeeting.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppB2.id,
+      timestamp: "2026-03-12T09:00", sourceApp: "web_portal" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_proposal_submitted", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusInProgress.id, entityType: "opportunity", entityId: oppB2.id,
+      timestamp: "2026-03-15T10:00", sourceApp: "web_portal",
+      payload: { proposal_value: 3000000, proposal_period: "monthly" } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "opportunity_closed_lost", sourceModule: "lead_opportunity_tracking",
+      activityTypeId: atContract.id, statusId: statusCompleted.id, entityType: "opportunity", entityId: oppB2.id,
+      timestamp: "2026-03-19T11:00", sourceApp: "web_portal",
+      payload: { loss_reason_category: "competitor" },
+      valueText: "Client a choisi agence concurrente — villa similaire avec piscine privée incluse dans le loyer" }),
+
+    // ================================================================
+    // BETA — Scenario B5: Attendance (N'Guessan + Dembélé)
+    // ================================================================
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-03T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-03T18:00", sourceApp: "mobile_app", payload: { worked_hours: 10.0 } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-04T08:15", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-04T17:45", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-05T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-05T18:00", sourceApp: "mobile_app", payload: { worked_hours: 10.0 } }),
+    // Dembélé attendance
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-05T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-05T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-06T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-06T17:00", sourceApp: "mobile_app", payload: { worked_hours: 9.0 } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-11T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-11T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_in", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusActive.id, entityType: "workforce",
+      timestamp: "2026-03-17T08:00", sourceApp: "mobile_app" }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "attendance_checked_out", sourceModule: "attendance_workforce_tracking",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "workforce",
+      timestamp: "2026-03-17T17:30", sourceApp: "mobile_app", payload: { worked_hours: 9.5 } }),
+
+    // Beta governance
+    ev({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+      eventHandle: "workflow_state_changed", sourceModule: "workflow_state_transition",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "governance",
+      timestamp: "2026-03-09T11:00", sourceApp: "system_automation",
+      payload: { entity_type: "lead", previous_state: "created", new_state: "qualified" } }),
+    ev({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+      eventHandle: "validation_passed", sourceModule: "data_quality_monitoring",
+      activityTypeId: atAdmin.id, statusId: statusCompleted.id, entityType: "governance",
+      timestamp: "2026-03-11T09:00", sourceApp: "system_automation" }),
+  ];
+
+  // Insert all events
+  let count = 0;
+  for (const event of events) {
+    await prisma.operationalEvent.create({ data: event });
+    count++;
+  }
+
+  console.log(`✅ Step 15: Operational events seeded (${count} events).`);
+}
+
+// ============================================================================
+// STEP 16: Tier 1 Event-Family Events
+// ============================================================================
+
+async function seedTier1Events() {
+  console.log("📦 Step 16: Seeding Tier 1 events (project, client, asset)...");
+
+  const alpha = await prisma.organization.findUniqueOrThrow({ where: { slug: "alpha-immobilier" } });
+  const beta = await prisma.organization.findUniqueOrThrow({ where: { slug: "beta-proprietes" } });
+
+  const alphaVentes = await prisma.department.findFirstOrThrow({ where: { name: "Département Ventes", organizationId: alpha.id } });
+  const alphaLocation = await prisma.department.findFirstOrThrow({ where: { name: "Département Location", organizationId: alpha.id } });
+  const betaResidentiel = await prisma.department.findFirstOrThrow({ where: { name: "Département Résidentiel Premium", organizationId: beta.id } });
+  const betaLocatif = await prisma.department.findFirstOrThrow({ where: { name: "Département Gestion Locative", organizationId: beta.id } });
+
+  const cocodyTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Cocody-Riviera" } });
+  const plateauTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Plateau-Zone4" } });
+  const ambassadesTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Ambassades" } });
+  const villasTeam = await prisma.team.findFirstOrThrow({ where: { name: "Équipe Villas" } });
+
+  const kouadio = await prisma.user.findUniqueOrThrow({ where: { email: "kouadio.yao@alpha-immo.ci" } });
+  const traore = await prisma.user.findUniqueOrThrow({ where: { email: "traore.aminata@alpha-immo.ci" } });
+  const bamba = await prisma.user.findUniqueOrThrow({ where: { email: "bamba.fatou@alpha-immo.ci" } });
+  const nguessan = await prisma.user.findUniqueOrThrow({ where: { email: "nguessan.aya@beta-prop.ci" } });
+  const dembele = await prisma.user.findUniqueOrThrow({ where: { email: "dembele.moussa@beta-prop.ci" } });
+  const diallo = await prisma.user.findUniqueOrThrow({ where: { email: "diallo.sekou@beta-prop.ci" } });
+
+  const statusActive = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "active" } });
+  const statusCompleted = await prisma.refStatus.findUniqueOrThrow({ where: { handle: "completed" } });
+  const atPropertyVisit = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "property_visit" } });
+  const atContract = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "contract_preparation" } });
+  const atClientMeeting = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "client_meeting" } });
+  const atAdmin = await prisma.refActivityType.findUniqueOrThrow({ where: { handle: "administrative" } });
+
+  const unitKm = await prisma.refUnit.findUniqueOrThrow({ where: { handle: "km" } });
+  const unitUnits = await prisma.refUnit.findUniqueOrThrow({ where: { handle: "units" } });
+
+  // Get entity references
+  const projects = await prisma.project.findMany();
+  const projA1 = projects.find(p => p.name.includes("Cocody"))!;
+  const projB1 = projects.find(p => p.name.includes("Locatif"))!;
+
+  const clients = await prisma.client.findMany();
+  const konan = clients.find(c => c.name === "M. Konan Kouamé")!;
+  const sciPlateau = clients.find(c => c.name === "SCI Plateau Invest")!;
+  const sangare = clients.find(c => c.name === "M. Sangaré Bakary")!;
+  const sahel = clients.find(c => c.name === "Groupe Sahel SA")!;
+
+  const assets = await prisma.asset.findMany();
+  const hilux = assets.find(a => a.name.includes("Hilux"))!;
+  const flyers = assets.find(a => a.name.includes("flyers"))!;
+  const landcruiser = assets.find(a => a.name.includes("Land Cruiser"))!;
+
+  // Base for Tier 1 events (same 20 base fields)
+  function tier1Base(overrides: {
+    orgId: string; deptId: string; teamId?: string | null;
+    userId: string; eventHandle: string; sourceModule: string;
+    activityTypeId: string; statusId: string; timestamp: string;
+    sourceApp: string;
+  }) {
+    return {
+      organizationId: overrides.orgId,
+      departmentId: overrides.deptId,
+      teamId: overrides.teamId ?? null,
+      userId: overrides.userId,
+      eventHandle: overrides.eventHandle,
+      sourceModuleHandle: overrides.sourceModule,
+      activityTypeId: overrides.activityTypeId,
+      statusId: overrides.statusId,
+      eventTimestamp: dt(overrides.timestamp),
+      eventDate: dateOnly(overrides.timestamp),
+      sourceApp: overrides.sourceApp,
+      recordStatus: "active",
+    };
+  }
+
+  // --- Project Events (6 total — 3 Alpha, 3 Beta) ---
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, userId: bamba.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-07T16:00", sourceApp: "web_portal" }),
+      projectId: projA1.id, completionPercentage: 35, progressStatusRag: "green",
+      progressNotes: "2 visites réalisées, 1 offre en cours",
+    },
+  });
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, userId: bamba.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-14T16:00", sourceApp: "web_portal" }),
+      projectId: projA1.id, completionPercentage: 70, progressStatusRag: "green",
+      progressNotes: "1 vente conclue (83.5M), 2 prospects actifs",
+    },
+  });
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, userId: bamba.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-21T16:00", sourceApp: "web_portal" }),
+      projectId: projA1.id, completionPercentage: 85, progressStatusRag: "amber",
+      progressNotes: "Pipeline ralenti — besoin de nouveaux mandats exclusifs",
+    },
+  });
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaLocatif.id, userId: diallo.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-07T17:00", sourceApp: "web_portal" }),
+      projectId: projB1.id, completionPercentage: 40, progressStatusRag: "green",
+      progressNotes: "État des lieux terminé, bail Groupe Sahel signé",
+    },
+  });
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaLocatif.id, userId: diallo.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-14T17:00", sourceApp: "web_portal" }),
+      projectId: projB1.id, completionPercentage: 60, progressStatusRag: "green",
+      progressNotes: "Loyer Groupe Sahel reçu, incident portail résolu",
+    },
+  });
+  await prisma.projectEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaLocatif.id, userId: diallo.id,
+        eventHandle: "project_update_submitted", sourceModule: "project_initiative_tracking",
+        activityTypeId: atAdmin.id, statusId: statusActive.id, timestamp: "2026-03-21T17:00", sourceApp: "web_portal" }),
+      projectId: projB1.id, completionPercentage: 65, progressStatusRag: "amber",
+      progressNotes: "Opportunité locative perdue — réviser positionnement prix",
+    },
+  });
+
+  // --- Client Events (7 total — interactions) ---
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-03T10:30", sourceApp: "mobile_app" }),
+      clientId: konan.id, interactionType: "call", interactionSubject: "Confirmation visite Riviera Golf",
+      sentimentScore: 4, followUpRequired: true, followUpDate: new Date("2026-03-05"),
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-03T14:00", sourceApp: "mobile_app" }),
+      clientId: konan.id, interactionType: "whatsapp", interactionSubject: "Envoi adresse et horaire visite",
+      sentimentScore: 4, followUpRequired: false,
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-05T11:45", sourceApp: "mobile_app" }),
+      clientId: konan.id, interactionType: "visit", interactionSubject: "Visite Appt T4 Résidence Les Palmiers",
+      sentimentScore: 5, followUpRequired: true, followUpDate: new Date("2026-03-07"),
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-06T15:00", sourceApp: "mobile_app" }),
+      clientId: sciPlateau.id, interactionType: "meeting", interactionSubject: "Réunion prospection Plateau",
+      sentimentScore: 2, followUpRequired: false,
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-07T09:00", sourceApp: "mobile_app" }),
+      clientId: sciPlateau.id, interactionType: "whatsapp", interactionSubject: "Suivi documents budget",
+      sentimentScore: 2, followUpRequired: false,
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-04T10:00", sourceApp: "mobile_app" }),
+      clientId: sangare.id, interactionType: "meeting", interactionSubject: "Première rencontre bureau Deux Plateaux",
+      sentimentScore: 4, followUpRequired: true, followUpDate: new Date("2026-03-06"),
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-04T17:00", sourceApp: "mobile_app" }),
+      clientId: sangare.id, interactionType: "whatsapp", interactionSubject: "Photos villa et confirmation visite",
+      sentimentScore: 5, followUpRequired: false,
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-06T15:30", sourceApp: "mobile_app" }),
+      clientId: sangare.id, interactionType: "visit", interactionSubject: "Visite Villa Prestige Ambassades",
+      sentimentScore: 5, followUpRequired: true, followUpDate: new Date("2026-03-08"),
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-07T10:00", sourceApp: "mobile_app" }),
+      clientId: sahel.id, interactionType: "meeting", interactionSubject: "Signature bail chez notaire",
+      sentimentScore: 5, followUpRequired: false,
+    },
+  });
+  await prisma.clientEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaLocatif.id, teamId: villasTeam.id, userId: dembele.id,
+        eventHandle: "client_interaction_logged", sourceModule: "client_interaction_tracking",
+        activityTypeId: atClientMeeting.id, statusId: statusCompleted.id, timestamp: "2026-03-17T11:00", sourceApp: "mobile_app" }),
+      clientId: sahel.id, interactionType: "whatsapp", interactionSubject: "Confirmation paiement premier loyer",
+      sentimentScore: 5, followUpRequired: false,
+    },
+  });
+
+  // --- Asset Events (3 total) ---
+  await prisma.assetEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaVentes.id, teamId: cocodyTeam.id, userId: kouadio.id,
+        eventHandle: "asset_usage_recorded", sourceModule: "resource_asset_usage_tracking",
+        activityTypeId: atPropertyVisit.id, statusId: statusCompleted.id, timestamp: "2026-03-12T10:00", sourceApp: "mobile_app" }),
+      assetId: hilux.id, quantityUsed: 45, usageUnitId: unitKm.id,
+    },
+  });
+  await prisma.assetEvent.create({
+    data: {
+      ...tier1Base({ orgId: alpha.id, deptId: alphaLocation.id, teamId: plateauTeam.id, userId: traore.id,
+        eventHandle: "asset_usage_recorded", sourceModule: "resource_asset_usage_tracking",
+        activityTypeId: atAdmin.id, statusId: statusCompleted.id, timestamp: "2026-03-15T09:00", sourceApp: "mobile_app" }),
+      assetId: flyers.id, quantityUsed: 50, usageUnitId: unitUnits.id, wastePercentage: 10,
+    },
+  });
+  await prisma.assetEvent.create({
+    data: {
+      ...tier1Base({ orgId: beta.id, deptId: betaResidentiel.id, teamId: ambassadesTeam.id, userId: nguessan.id,
+        eventHandle: "asset_usage_recorded", sourceModule: "resource_asset_usage_tracking",
+        activityTypeId: atPropertyVisit.id, statusId: statusCompleted.id, timestamp: "2026-03-14T10:00", sourceApp: "mobile_app" }),
+      assetId: landcruiser.id, quantityUsed: 25, usageUnitId: unitKm.id,
+    },
+  });
+
+  console.log("✅ Step 16: Tier 1 events seeded (6 project, 10 client, 3 asset events).");
+}
+
+// ============================================================================
+
 async function main() {
   console.log("🚀 BIS Seed Script — Starting...\n");
 
@@ -1381,13 +2441,12 @@ async function main() {
   await seedClients();
   await seedSites();
   await seedProjects();
-  await seedAssets();
+  await seedAssets(); // renamed step 13
 
-  // Chunk 3: Events (Steps 14-17) — following session
-  // await seedEntityRecords();
-  // await seedOperationalEvents();
-  // await seedTier1Events();
-  // await seedWorkflowMetaEvents();
+  // Chunk 3: Events (Steps 14-16) — following session
+  await seedEntityRecords();
+  await seedOperationalEvents();
+  await seedTier1Events();
 
   console.log("\n🎉 Seed complete!");
 }
