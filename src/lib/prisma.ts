@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaClient, RecordStatus } from "@/generated/prisma/client";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -18,39 +18,39 @@ function createPrismaClient() {
       // Auto-filter soft-deleted records on event tables
       operationalEvent: {
         async findMany({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
         async findFirst({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
         async count({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
       },
       projectEvent: {
         async findMany({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
       },
       clientEvent: {
         async findMany({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
       },
       siteEvent: {
         async findMany({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
       },
       assetEvent: {
         async findMany({ args, query }) {
-          args.where = { recordStatus: "active", ...args.where };
+          args.where = { recordStatus: RecordStatus.active, ...args.where };
           return query(args);
         },
       },
