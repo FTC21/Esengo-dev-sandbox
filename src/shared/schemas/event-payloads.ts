@@ -15,11 +15,20 @@
 
 import { z } from "zod";
 
+const baseIngestionSchema = z.object({
+  sessionId: z.uuid().optional(),
+  deviceId: z.string().max(255).optional(),
+  clientIpAddress: z.string().optional(),
+  timezoneOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/).optional(),
+  languageCode: z.string().length(2).optional(),
+  notesInternal: z.string().max(2000).optional(),
+});
+
 // ============================================================================
 // TASK MODULE — operational_task_execution (8 events, 42 fields)
 // ============================================================================
 
-export const taskCreatedPayloadSchema = z.object({
+const taskCreatedPayloadBase = z.object({
   taskId: z.uuid(),
   taskTitle: z.string().min(1).max(200),
   taskDescription: z.string().max(2000).optional(),
@@ -40,31 +49,39 @@ export const taskCreatedPayloadSchema = z.object({
   targetCompletionTimestamp: z.iso.datetime().optional(),
   isBillable: z.boolean().optional(),
 });
+export const taskCreatedPayloadSchema =
+  taskCreatedPayloadBase.merge(baseIngestionSchema);
 export type TaskCreatedPayload = z.infer<typeof taskCreatedPayloadSchema>;
 
-export const taskStartedPayloadSchema = z.object({
+const taskStartedPayloadBase = z.object({
   taskId: z.uuid(),
   startTimestamp: z.iso.datetime(),
   locationData: z.record(z.string(), z.unknown()).optional(), // GeoJSON object
 });
+export const taskStartedPayloadSchema =
+  taskStartedPayloadBase.merge(baseIngestionSchema);
 export type TaskStartedPayload = z.infer<typeof taskStartedPayloadSchema>;
 
-export const taskPausedPayloadSchema = z.object({
+const taskPausedPayloadBase = z.object({
   taskId: z.uuid(),
   pauseTimestamp: z.iso.datetime(),
   pauseReason: z.string().max(500).optional(),
   pauseReasonCategory: z.enum(["break", "awaiting_input", "priority_shift"]),
 });
+export const taskPausedPayloadSchema =
+  taskPausedPayloadBase.merge(baseIngestionSchema);
 export type TaskPausedPayload = z.infer<typeof taskPausedPayloadSchema>;
 
-export const taskResumedPayloadSchema = z.object({
+const taskResumedPayloadBase = z.object({
   taskId: z.uuid(),
   resumeTimestamp: z.iso.datetime(),
   resumedFromState: z.enum(["paused", "blocked"]),
 });
+export const taskResumedPayloadSchema =
+  taskResumedPayloadBase.merge(baseIngestionSchema);
 export type TaskResumedPayload = z.infer<typeof taskResumedPayloadSchema>;
 
-export const taskBlockedPayloadSchema = z.object({
+const taskBlockedPayloadBase = z.object({
   taskId: z.uuid(),
   blockTimestamp: z.iso.datetime(),
   blockedReason: z.string().max(500).optional(),
@@ -80,17 +97,21 @@ export const taskBlockedPayloadSchema = z.object({
   relatedIncidentId: z.uuid().optional(),
   impactScore: z.number().int().min(1).max(5).optional(),
 });
+export const taskBlockedPayloadSchema =
+  taskBlockedPayloadBase.merge(baseIngestionSchema);
 export type TaskBlockedPayload = z.infer<typeof taskBlockedPayloadSchema>;
 
-export const taskUpdatedPayloadSchema = z.object({
+const taskUpdatedPayloadBase = z.object({
   taskId: z.uuid(),
   changeType: z.enum(["assignment", "priority", "deadline", "description"]),
   previousValue: z.string().optional(),
   newValue: z.string().optional(),
 });
+export const taskUpdatedPayloadSchema =
+  taskUpdatedPayloadBase.merge(baseIngestionSchema);
 export type TaskUpdatedPayload = z.infer<typeof taskUpdatedPayloadSchema>;
 
-export const taskCompletedPayloadSchema = z.object({
+const taskCompletedPayloadBase = z.object({
   taskId: z.uuid(),
   completionTimestamp: z.iso.datetime(),
   actualTimeMinutes: z.number().int().positive(),
@@ -98,9 +119,11 @@ export const taskCompletedPayloadSchema = z.object({
   qualityRatingScore: z.number().int().min(1).max(5).optional(),
   completionNotes: z.string().max(2000).optional(),
 });
+export const taskCompletedPayloadSchema =
+  taskCompletedPayloadBase.merge(baseIngestionSchema);
 export type TaskCompletedPayload = z.infer<typeof taskCompletedPayloadSchema>;
 
-export const taskReopenedPayloadSchema = z.object({
+const taskReopenedPayloadBase = z.object({
   taskId: z.uuid(),
   reopenTimestamp: z.iso.datetime(),
   reopenReason: z.string().min(1).max(1000),
@@ -111,28 +134,34 @@ export const taskReopenedPayloadSchema = z.object({
     "client_feedback",
   ]).optional(),
 });
+export const taskReopenedPayloadSchema =
+  taskReopenedPayloadBase.merge(baseIngestionSchema);
 export type TaskReopenedPayload = z.infer<typeof taskReopenedPayloadSchema>;
 
 // ============================================================================
 // ATTENDANCE MODULE — attendance_workforce_tracking (2 events, 8 fields)
 // ============================================================================
 
-export const attendanceCheckedInPayloadSchema = z.object({
+const attendanceCheckedInPayloadBase = z.object({
   attendanceId: z.uuid(),
   checkInTimestamp: z.iso.datetime(),
   shiftId: z.uuid().optional(),
   siteLocationId: z.uuid().optional(),
 });
+export const attendanceCheckedInPayloadSchema =
+  attendanceCheckedInPayloadBase.merge(baseIngestionSchema);
 export type AttendanceCheckedInPayload = z.infer<
   typeof attendanceCheckedInPayloadSchema
 >;
 
-export const attendanceCheckedOutPayloadSchema = z.object({
+const attendanceCheckedOutPayloadBase = z.object({
   attendanceId: z.uuid(),
   checkOutTimestamp: z.iso.datetime(),
   workedHours: z.number().positive().max(24),
   overtimeFlag: z.boolean().optional(),
 });
+export const attendanceCheckedOutPayloadSchema =
+  attendanceCheckedOutPayloadBase.merge(baseIngestionSchema);
 export type AttendanceCheckedOutPayload = z.infer<
   typeof attendanceCheckedOutPayloadSchema
 >;
@@ -141,7 +170,7 @@ export type AttendanceCheckedOutPayload = z.infer<
 // INCIDENT MODULE — incident_issue_reporting (6 events, 22 fields)
 // ============================================================================
 
-export const incidentReportedPayloadSchema = z.object({
+const incidentReportedPayloadBase = z.object({
   incidentId: z.uuid(),
   severityLevel: z.enum(["low", "medium", "high", "critical"]),
   incidentCategory: z.enum([
@@ -154,20 +183,24 @@ export const incidentReportedPayloadSchema = z.object({
   incidentDescription: z.string().min(10).max(2000),
   incidentPhotoAttachment: z.string().url().optional(), // File URL after upload
 });
+export const incidentReportedPayloadSchema =
+  incidentReportedPayloadBase.merge(baseIngestionSchema);
 export type IncidentReportedPayload = z.infer<
   typeof incidentReportedPayloadSchema
 >;
 
-export const incidentInvestigationStartedPayloadSchema = z.object({
+const incidentInvestigationStartedPayloadBase = z.object({
   incidentId: z.uuid(),
   investigationStartTimestamp: z.iso.datetime(),
   assignedInvestigatorId: z.uuid(),
 });
+export const incidentInvestigationStartedPayloadSchema =
+  incidentInvestigationStartedPayloadBase.merge(baseIngestionSchema);
 export type IncidentInvestigationStartedPayload = z.infer<
   typeof incidentInvestigationStartedPayloadSchema
 >;
 
-export const incidentBlockedPayloadSchema = z.object({
+const incidentBlockedPayloadBase = z.object({
   incidentId: z.uuid(),
   blockTimestamp: z.iso.datetime(),
   blockedReasonCategory: z.enum([
@@ -178,34 +211,42 @@ export const incidentBlockedPayloadSchema = z.object({
   ]),
   escalationRequired: z.boolean().optional(),
 });
+export const incidentBlockedPayloadSchema =
+  incidentBlockedPayloadBase.merge(baseIngestionSchema);
 export type IncidentBlockedPayload = z.infer<
   typeof incidentBlockedPayloadSchema
 >;
 
-export const incidentResolvedPayloadSchema = z.object({
+const incidentResolvedPayloadBase = z.object({
   incidentId: z.uuid(),
   resolutionTimestamp: z.iso.datetime(),
   resolutionDescription: z.string().min(10).max(2000),
   estimatedLossValue: z.number().nonnegative().optional(),
 });
+export const incidentResolvedPayloadSchema =
+  incidentResolvedPayloadBase.merge(baseIngestionSchema);
 export type IncidentResolvedPayload = z.infer<
   typeof incidentResolvedPayloadSchema
 >;
 
-export const incidentClosedPayloadSchema = z.object({
+const incidentClosedPayloadBase = z.object({
   incidentId: z.uuid(),
   closureTimestamp: z.iso.datetime(),
   closureValidationStatus: z.enum(["validated", "requires_review"]),
 });
+export const incidentClosedPayloadSchema =
+  incidentClosedPayloadBase.merge(baseIngestionSchema);
 export type IncidentClosedPayload = z.infer<
   typeof incidentClosedPayloadSchema
 >;
 
-export const incidentReopenedPayloadSchema = z.object({
+const incidentReopenedPayloadBase = z.object({
   incidentId: z.uuid(),
   reopenTimestamp: z.iso.datetime(),
   reopenReason: z.string().min(1).max(1000),
 });
+export const incidentReopenedPayloadSchema =
+  incidentReopenedPayloadBase.merge(baseIngestionSchema);
 export type IncidentReopenedPayload = z.infer<
   typeof incidentReopenedPayloadSchema
 >;
@@ -214,7 +255,7 @@ export type IncidentReopenedPayload = z.infer<
 // COMMERCIAL MODULE — lead_opportunity_tracking (8 events, 28 fields)
 // ============================================================================
 
-export const leadCreatedPayloadSchema = z.object({
+const leadCreatedPayloadBase = z.object({
   leadId: z.uuid(),
   sourceChannel: z.enum([
     "referral",
@@ -227,16 +268,20 @@ export const leadCreatedPayloadSchema = z.object({
   probabilityPercentage: z.number().min(0).max(100).optional(),
   leadNotes: z.string().max(2000).optional(),
 });
+export const leadCreatedPayloadSchema =
+  leadCreatedPayloadBase.merge(baseIngestionSchema);
 export type LeadCreatedPayload = z.infer<typeof leadCreatedPayloadSchema>;
 
-export const leadQualifiedPayloadSchema = z.object({
+const leadQualifiedPayloadBase = z.object({
   leadId: z.uuid(),
   qualificationTimestamp: z.iso.datetime(),
   qualificationCriteriaMet: z.string().min(1).max(1000),
 });
+export const leadQualifiedPayloadSchema =
+  leadQualifiedPayloadBase.merge(baseIngestionSchema);
 export type LeadQualifiedPayload = z.infer<typeof leadQualifiedPayloadSchema>;
 
-export const leadDisqualifiedPayloadSchema = z.object({
+const leadDisqualifiedPayloadBase = z.object({
   leadId: z.uuid(),
   disqualificationReason: z.enum([
     "budget",
@@ -247,52 +292,64 @@ export const leadDisqualifiedPayloadSchema = z.object({
   ]),
   disqualificationNotes: z.string().max(1000).optional(),
 });
+export const leadDisqualifiedPayloadSchema =
+  leadDisqualifiedPayloadBase.merge(baseIngestionSchema);
 export type LeadDisqualifiedPayload = z.infer<
   typeof leadDisqualifiedPayloadSchema
 >;
 
-export const opportunityEvaluationStartedPayloadSchema = z.object({
+const opportunityEvaluationStartedPayloadBase = z.object({
   opportunityId: z.uuid(),
   evaluationStartTimestamp: z.iso.datetime(),
   assignedAccountManagerId: z.uuid(),
 });
+export const opportunityEvaluationStartedPayloadSchema =
+  opportunityEvaluationStartedPayloadBase.merge(baseIngestionSchema);
 export type OpportunityEvaluationStartedPayload = z.infer<
   typeof opportunityEvaluationStartedPayloadSchema
 >;
 
-export const opportunityProposalSubmittedPayloadSchema = z.object({
+const opportunityProposalSubmittedPayloadBase = z.object({
   opportunityId: z.uuid(),
   proposalTimestamp: z.iso.datetime(),
   proposalValue: z.number().positive(),
   proposalCurrencyId: z.string().optional(),
 });
+export const opportunityProposalSubmittedPayloadSchema =
+  opportunityProposalSubmittedPayloadBase.merge(baseIngestionSchema);
 export type OpportunityProposalSubmittedPayload = z.infer<
   typeof opportunityProposalSubmittedPayloadSchema
 >;
 
-export const opportunityNegotiationStartedPayloadSchema = z.object({
+const opportunityNegotiationStartedPayloadBase = z.object({
   opportunityId: z.uuid(),
   negotiationStartTimestamp: z.iso.datetime(),
 });
+export const opportunityNegotiationStartedPayloadSchema =
+  opportunityNegotiationStartedPayloadBase.merge(baseIngestionSchema);
 export type OpportunityNegotiationStartedPayload = z.infer<
   typeof opportunityNegotiationStartedPayloadSchema
 >;
 
-export const opportunityClosedWonPayloadSchema = z.object({
+const opportunityClosedWonPayloadBase = z.object({
   opportunityId: z.uuid(),
   closeTimestamp: z.iso.datetime(),
   finalDealValue: z.number().positive(),
   dealCurrencyId: z.string().optional(),
 });
+export const opportunityClosedWonPayloadSchema =
+  opportunityClosedWonPayloadBase.merge(baseIngestionSchema);
 export type OpportunityClosedWonPayload = z.infer<
   typeof opportunityClosedWonPayloadSchema
 >;
 
-export const opportunityClosedLostPayloadSchema = z.object({
+const opportunityClosedLostPayloadBase = z.object({
   opportunityId: z.uuid(),
   lossTimestamp: z.iso.datetime(),
   lossReasonCategory: z.enum(["price", "competitor", "timing", "scope"]),
 });
+export const opportunityClosedLostPayloadSchema =
+  opportunityClosedLostPayloadBase.merge(baseIngestionSchema);
 export type OpportunityClosedLostPayload = z.infer<
   typeof opportunityClosedLostPayloadSchema
 >;
@@ -301,7 +358,7 @@ export type OpportunityClosedLostPayload = z.infer<
 // CLIENT MODULE — client_interaction_tracking (1 event, 7 fields)
 // ============================================================================
 
-export const clientInteractionLoggedPayloadSchema = z.object({
+const clientInteractionLoggedPayloadBase = z.object({
   clientId: z.uuid(),
   interactionType: z.enum(["call", "meeting", "visit", "email", "whatsapp"]),
   interactionSubject: z.string().max(200).optional(),
@@ -310,6 +367,8 @@ export const clientInteractionLoggedPayloadSchema = z.object({
   followUpRequired: z.boolean().optional(),
   followUpDate: z.string().date().optional(),
 });
+export const clientInteractionLoggedPayloadSchema =
+  clientInteractionLoggedPayloadBase.merge(baseIngestionSchema);
 export type ClientInteractionLoggedPayload = z.infer<
   typeof clientInteractionLoggedPayloadSchema
 >;
@@ -318,13 +377,15 @@ export type ClientInteractionLoggedPayload = z.infer<
 // PROJECT MODULE — project_initiative_tracking (1 event, 5 fields)
 // ============================================================================
 
-export const projectUpdateSubmittedPayloadSchema = z.object({
+const projectUpdateSubmittedPayloadBase = z.object({
   projectId: z.uuid(),
   milestoneId: z.uuid().optional(),
   completionPercentage: z.number().min(0).max(100),
   progressStatusRag: z.enum(["red", "amber", "green"]),
   progressNotes: z.string().max(2000).optional(),
 });
+export const projectUpdateSubmittedPayloadSchema =
+  projectUpdateSubmittedPayloadBase.merge(baseIngestionSchema);
 export type ProjectUpdateSubmittedPayload = z.infer<
   typeof projectUpdateSubmittedPayloadSchema
 >;
@@ -333,13 +394,15 @@ export type ProjectUpdateSubmittedPayload = z.infer<
 // RESOURCE MODULE — resource_asset_usage_tracking (1 event, 5 fields)
 // ============================================================================
 
-export const assetUsageRecordedPayloadSchema = z.object({
+const assetUsageRecordedPayloadBase = z.object({
   assetId: z.uuid(),
   quantityUsed: z.number().positive(),
   usageUnitId: z.string(),
   relatedTaskId: z.uuid().optional(),
   wastePercentage: z.number().min(0).max(100).optional(),
 });
+export const assetUsageRecordedPayloadSchema =
+  assetUsageRecordedPayloadBase.merge(baseIngestionSchema);
 export type AssetUsageRecordedPayload = z.infer<
   typeof assetUsageRecordedPayloadSchema
 >;
@@ -349,32 +412,38 @@ export type AssetUsageRecordedPayload = z.infer<
 // workflow_state_changed is a meta-event with NO payload schema
 // ============================================================================
 
-export const validationFailedPayloadSchema = z.object({
+const validationFailedPayloadBase = z.object({
   validationRuleId: z.uuid(),
   affectedFieldHandle: z.string().min(1),
   validationMessage: z.string().min(1).max(500),
   sourceFormHandle: z.string().optional(),
 });
+export const validationFailedPayloadSchema =
+  validationFailedPayloadBase.merge(baseIngestionSchema);
 export type ValidationFailedPayload = z.infer<
   typeof validationFailedPayloadSchema
 >;
 
-export const validationPassedPayloadSchema = z.object({
+const validationPassedPayloadBase = z.object({
   validationRuleId: z.uuid(),
   affectedFieldHandle: z.string().min(1),
   validationResult: z.enum(["passed", "passed_with_warning"]),
 });
+export const validationPassedPayloadSchema =
+  validationPassedPayloadBase.merge(baseIngestionSchema);
 export type ValidationPassedPayload = z.infer<
   typeof validationPassedPayloadSchema
 >;
 
-export const dataCorrectedPayloadSchema = z.object({
+const dataCorrectedPayloadBase = z.object({
   correctionId: z.uuid(),
   correctedRecordId: z.uuid(),
   affectedFieldHandle: z.string().min(1),
   correctingActorId: z.uuid(),
   correctionTimestamp: z.iso.datetime(),
 });
+export const dataCorrectedPayloadSchema =
+  dataCorrectedPayloadBase.merge(baseIngestionSchema);
 export type DataCorrectedPayload = z.infer<typeof dataCorrectedPayloadSchema>;
 
 // ============================================================================
