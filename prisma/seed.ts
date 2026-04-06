@@ -673,6 +673,350 @@ async function seedRoles() {
   console.log("✅ Step 4: Roles seeded (7 MVP roles).");
 }
 
+async function seedPermissions() {
+  console.log("📦 Step 4b: Seeding permissions...");
+
+  const permissions = [
+    // VISIBILITY — 4
+    {
+      handle: "perm_view_own_records",
+      name: "View Own Records",
+      category: "visibility",
+      sensitivity: "low",
+      requiresAudit: false,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_view_team_records",
+      name: "View Team Records",
+      category: "visibility",
+      sensitivity: "medium",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_view_department_records",
+      name: "View Department Records",
+      category: "visibility",
+      sensitivity: "medium",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_view_enterprise_records",
+      name: "View Enterprise Records",
+      category: "visibility",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+
+    // EXECUTION — 3
+    {
+      handle: "perm_create_operational_events",
+      name: "Create Operational Events",
+      category: "execution",
+      sensitivity: "low",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_update_editable_records",
+      name: "Update Editable Records",
+      category: "execution",
+      sensitivity: "medium",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_submit_forms",
+      name: "Submit Forms",
+      category: "execution",
+      sensitivity: "low",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+
+    // WORKFLOW & APPROVAL — 3
+    {
+      handle: "perm_trigger_workflow_transition",
+      name: "Trigger Workflow Transition",
+      category: "workflow",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_approve_workflow_action",
+      name: "Approve Workflow Action",
+      category: "approval",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_reject_workflow_action",
+      name: "Reject Workflow Action",
+      category: "approval",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+
+    // EXCEPTION & CORRECTION — 4
+    {
+      handle: "perm_reopen_closed_records",
+      name: "Reopen Closed Records",
+      category: "exception",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+    {
+      handle: "perm_override_validation_rule",
+      name: "Override Validation Rule",
+      category: "override",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+    {
+      handle: "perm_correct_erroneous_records",
+      name: "Correct Erroneous Records",
+      category: "correction",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+    {
+      handle: "perm_resolve_sync_conflicts",
+      name: "Resolve Sync Conflicts",
+      category: "correction",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+
+    // EXCEPTION MANAGEMENT — 1
+    {
+      handle: "perm_manage_quarantine_items",
+      name: "Manage Quarantine Items",
+      category: "exception",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+
+    // INTEGRATION & BATCH — 2
+    {
+      handle: "perm_run_bulk_operations",
+      name: "Run Bulk Operations",
+      category: "batch",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_use_api_integration",
+      name: "API Integration Access",
+      category: "integration",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+
+    // AUDIT & DATA MOVEMENT — 3
+    {
+      handle: "perm_view_audit_records",
+      name: "View Audit Records",
+      category: "audit",
+      sensitivity: "high",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_view_restricted_logs",
+      name: "View Restricted Logs",
+      category: "audit",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_export_sensitive_data",
+      name: "Export Sensitive Data",
+      category: "data_movement",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
+
+    // ADMINISTRATION — 5
+    {
+      handle: "perm_manage_permissions",
+      name: "Manage Permissions",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_manage_reference_data",
+      name: "Manage Reference Data",
+      category: "administration",
+      sensitivity: "medium",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_manage_validation_rules",
+      name: "Manage Validation Rules",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_manage_monitoring_thresholds",
+      name: "Manage Thresholds",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_access_security_controls",
+      name: "Access Security Controls",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+  ];
+
+  for (const p of permissions) {
+    await prisma.permission.upsert({
+      where: { handle: p.handle },
+      update: {},
+      create: p,
+    });
+  }
+
+  console.log(
+    "✅ Step 4b: Permissions seeded (25 permissions across 8 categories).",
+  );
+}
+
+async function seedRolePermissions() {
+  console.log("📦 Step 4c: Seeding role-permission mappings...");
+
+  // Define permission sets per role (additive hierarchy for operational roles)
+  const roleMappings: Record<string, string[]> = {
+    // OPERATIONAL — Worker (baseline)
+    role_worker: [
+      "perm_view_own_records",
+      "perm_create_operational_events",
+      "perm_submit_forms",
+      "perm_update_editable_records",
+    ],
+
+    // OPERATIONAL CONTROL — Supervisor (Worker + team visibility + workflow trigger)
+    role_supervisor: [
+      "perm_view_own_records",
+      "perm_create_operational_events",
+      "perm_submit_forms",
+      "perm_update_editable_records",
+      "perm_view_team_records",
+      "perm_trigger_workflow_transition",
+    ],
+
+    // MANAGEMENT — Manager (Supervisor + approval + correction)
+    role_manager: [
+      "perm_view_own_records",
+      "perm_create_operational_events",
+      "perm_submit_forms",
+      "perm_update_editable_records",
+      "perm_view_team_records",
+      "perm_trigger_workflow_transition",
+      "perm_approve_workflow_action",
+      "perm_reject_workflow_action",
+      "perm_correct_erroneous_records",
+    ],
+
+    // EXECUTIVE — Department Head (Manager + department visibility + reopen)
+    role_department_head: [
+      "perm_view_own_records",
+      "perm_create_operational_events",
+      "perm_submit_forms",
+      "perm_update_editable_records",
+      "perm_view_team_records",
+      "perm_view_department_records",
+      "perm_trigger_workflow_transition",
+      "perm_approve_workflow_action",
+      "perm_reject_workflow_action",
+      "perm_correct_erroneous_records",
+      "perm_reopen_closed_records",
+    ],
+
+    // STRATEGIC — Executive (enterprise read-only)
+    role_executive: ["perm_view_enterprise_records"],
+
+    // STRATEGIC GOVERNANCE — CEO (enterprise + audit visibility)
+    role_ceo: ["perm_view_enterprise_records", "perm_view_audit_records"],
+
+    // ADMINISTRATION — System Admin (governance permissions only, no operational)
+    role_system_admin: [
+      "perm_manage_permissions",
+      "perm_manage_reference_data",
+      "perm_manage_validation_rules",
+      "perm_manage_monitoring_thresholds",
+      "perm_view_audit_records",
+      "perm_view_restricted_logs",
+    ],
+  };
+
+  // Get all roles and permissions from database
+  const allRoles = await prisma.role.findMany();
+  const allPermissions = await prisma.permission.findMany();
+
+  let count = 0;
+
+  for (const [roleHandle, permHandles] of Object.entries(roleMappings)) {
+    const role = allRoles.find((r) => r.handle === roleHandle);
+    if (!role) {
+      console.warn(`  ⚠ Role not found: ${roleHandle}`);
+      continue;
+    }
+
+    for (const permHandle of permHandles) {
+      const permission = allPermissions.find((p) => p.handle === permHandle);
+      if (!permission) {
+        console.warn(`  ⚠ Permission not found: ${permHandle}`);
+        continue;
+      }
+
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: role.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: {
+          roleId: role.id,
+          permissionId: permission.id,
+        },
+      });
+      count++;
+    }
+  }
+
+  console.log(
+    `✅ Step 4c: Role-permission mappings seeded (${count} mappings across 7 MVP roles).`,
+  );
+}
+
 // ============================================================================
 // STEP 5: Organizations (3 tenants — Alpha, Beta, BIS Platform)
 // ============================================================================
@@ -3853,6 +4197,8 @@ async function main() {
   await seedActivityCategories();
   await seedWorkflowTemplates();
   await seedRoles();
+  await seedPermissions();
+  await seedRolePermissions();
   await seedOrganizations();
   await seedDepartments();
   await seedTeams();
