@@ -777,6 +777,16 @@ model OperationalEvent {
   unitId             String?   @map("unit_id")
   valueText          String?   @map("value_text")
   sourceApp          String    @map("source_app")
+
+  // T11 System Context fields (added to match MSDM 26-field universal schema)
+  timezoneOffset   String?  @map("timezone_offset")    // UTC offset for local time display (+HH:MM)
+  sessionId        String?  @map("session_id")         // User session ID for security correlation
+  deviceId         String?  @map("device_id")          // Device identifier (mobile, tablet, desktop)
+  clientIpAddress  String?  @map("client_ip_address")  // Client IP for security/geolocation
+
+  // T11 Localization & Notes fields
+  languageCode     String?  @map("language_code")      // UI language at capture time (ISO 639-1: fr, en)
+  notesInternal    String?  @map("notes_internal")     // Admin/audit notes — NOT used in KPI computation
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
 
@@ -844,6 +854,16 @@ model ProjectEvent {
   unitId             String?   @map("unit_id")
   valueText          String?   @map("value_text")
   sourceApp          String    @map("source_app")
+
+  // T11 System Context fields (added to match MSDM 26-field universal schema)
+  timezoneOffset   String?  @map("timezone_offset")    // UTC offset for local time display (+HH:MM)
+  sessionId        String?  @map("session_id")         // User session ID for security correlation
+  deviceId         String?  @map("device_id")          // Device identifier (mobile, tablet, desktop)
+  clientIpAddress  String?  @map("client_ip_address")  // Client IP for security/geolocation
+
+  // T11 Localization & Notes fields
+  languageCode     String?  @map("language_code")      // UI language at capture time (ISO 639-1: fr, en)
+  notesInternal    String?  @map("notes_internal")     // Admin/audit notes — NOT used in KPI computation
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
 
@@ -895,6 +915,16 @@ model ClientEvent {
   unitId             String?   @map("unit_id")
   valueText          String?   @map("value_text")
   sourceApp          String    @map("source_app")
+
+  // T11 System Context fields (added to match MSDM 26-field universal schema)
+  timezoneOffset   String?  @map("timezone_offset")    // UTC offset for local time display (+HH:MM)
+  sessionId        String?  @map("session_id")         // User session ID for security correlation
+  deviceId         String?  @map("device_id")          // Device identifier (mobile, tablet, desktop)
+  clientIpAddress  String?  @map("client_ip_address")  // Client IP for security/geolocation
+
+  // T11 Localization & Notes fields
+  languageCode     String?  @map("language_code")      // UI language at capture time (ISO 639-1: fr, en)
+  notesInternal    String?  @map("notes_internal")     // Admin/audit notes — NOT used in KPI computation
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
 
@@ -950,6 +980,16 @@ model SiteEvent {
   unitId             String?   @map("unit_id")
   valueText          String?   @map("value_text")
   sourceApp          String    @map("source_app")
+
+  // T11 System Context fields (added to match MSDM 26-field universal schema)
+  timezoneOffset   String?  @map("timezone_offset")    // UTC offset for local time display (+HH:MM)
+  sessionId        String?  @map("session_id")         // User session ID for security correlation
+  deviceId         String?  @map("device_id")          // Device identifier (mobile, tablet, desktop)
+  clientIpAddress  String?  @map("client_ip_address")  // Client IP for security/geolocation
+
+  // T11 Localization & Notes fields
+  languageCode     String?  @map("language_code")      // UI language at capture time (ISO 639-1: fr, en)
+  notesInternal    String?  @map("notes_internal")     // Admin/audit notes — NOT used in KPI computation
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
 
@@ -995,6 +1035,16 @@ model AssetEvent {
   unitId             String?   @map("unit_id")
   valueText          String?   @map("value_text")
   sourceApp          String    @map("source_app")
+
+  // T11 System Context fields (added to match MSDM 26-field universal schema)
+  timezoneOffset   String?  @map("timezone_offset")    // UTC offset for local time display (+HH:MM)
+  sessionId        String?  @map("session_id")         // User session ID for security correlation
+  deviceId         String?  @map("device_id")          // Device identifier (mobile, tablet, desktop)
+  clientIpAddress  String?  @map("client_ip_address")  // Client IP for security/geolocation
+
+  // T11 Localization & Notes fields
+  languageCode     String?  @map("language_code")      // UI language at capture time (ISO 639-1: fr, en)
+  notesInternal    String?  @map("notes_internal")     // Admin/audit notes — NOT used in KPI computation
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
 
