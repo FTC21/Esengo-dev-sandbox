@@ -1,0 +1,15 @@
+import { z } from "zod";
+
+import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+
+// Tier 1 flattening: T12 fields remain at root level.
+export const assetUsageRecordedPayloadSchema = z
+  .object({
+    assetId: z.uuid({ error: "L'identifiant de l'actif est requis." }),
+    quantityUsed: z.number().positive("La quantité utilisée doit être positive."),
+    usageUnitId: z.string({ error: "L'unité d'usage est requise." }),
+    relatedTaskId: z.uuid().optional(),
+    wastePercentage: z.number().min(0).max(100).optional(),
+  })
+  .merge(baseIngestionSchema);
+export type AssetUsageRecordedPayload = z.infer<typeof assetUsageRecordedPayloadSchema>;

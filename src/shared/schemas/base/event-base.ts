@@ -1,0 +1,209 @@
+import { z } from "zod";
+
+import { assetUsageRecordedPayloadSchema } from "@/shared/schemas/events/asset-usage";
+import {
+  attendanceCheckedInPayloadSchema,
+  attendanceCheckedOutPayloadSchema,
+} from "@/shared/schemas/events/attendance";
+import { clientInteractionLoggedPayloadSchema } from "@/shared/schemas/events/client-interaction";
+import {
+  dataCorrectedPayloadSchema,
+  validationFailedPayloadSchema,
+  validationPassedPayloadSchema,
+  workflowStateChangedPayloadSchema,
+} from "@/shared/schemas/events/governance";
+import {
+  incidentBlockedPayloadSchema,
+  incidentClosedPayloadSchema,
+  incidentInvestigationStartedPayloadSchema,
+  incidentReopenedPayloadSchema,
+  incidentReportedPayloadSchema,
+  incidentResolvedPayloadSchema,
+} from "@/shared/schemas/events/incident";
+import {
+  leadCreatedPayloadSchema,
+  leadDisqualifiedPayloadSchema,
+  leadQualifiedPayloadSchema,
+} from "@/shared/schemas/events/lead";
+import {
+  opportunityClosedLostPayloadSchema,
+  opportunityClosedWonPayloadSchema,
+  opportunityEvaluationStartedPayloadSchema,
+  opportunityNegotiationStartedPayloadSchema,
+  opportunityProposalSubmittedPayloadSchema,
+} from "@/shared/schemas/events/opportunity";
+import { projectUpdateSubmittedPayloadSchema } from "@/shared/schemas/events/project-update";
+import {
+  taskBlockedPayloadSchema,
+  taskCompletedPayloadSchema,
+  taskCreatedPayloadSchema,
+  taskPausedPayloadSchema,
+  taskReopenedPayloadSchema,
+  taskResumedPayloadSchema,
+  taskStartedPayloadSchema,
+  taskUpdatedPayloadSchema,
+} from "@/shared/schemas/events/task";
+
+export const eventHandleEnum = z.enum([
+  "task_created",
+  "task_started",
+  "task_paused",
+  "task_resumed",
+  "task_blocked",
+  "task_updated",
+  "task_completed",
+  "task_reopened",
+  "attendance_checked_in",
+  "attendance_checked_out",
+  "incident_reported",
+  "incident_investigation_started",
+  "incident_blocked",
+  "incident_resolved",
+  "incident_closed",
+  "incident_reopened",
+  "client_interaction_logged",
+  "lead_created",
+  "lead_qualified",
+  "lead_disqualified",
+  "opportunity_evaluation_started",
+  "opportunity_proposal_submitted",
+  "opportunity_negotiation_started",
+  "opportunity_closed_won",
+  "opportunity_closed_lost",
+  "project_update_submitted",
+  "asset_usage_recorded",
+  "workflow_state_changed",
+  "validation_failed",
+  "validation_passed",
+  "data_corrected",
+]);
+
+export const sourceModuleHandleEnum = z.enum([
+  "operational_task_execution",
+  "attendance_workforce_tracking",
+  "incident_issue_reporting",
+  "client_interaction_tracking",
+  "lead_opportunity_tracking",
+  "project_initiative_tracking",
+  "resource_asset_usage_tracking",
+  "workflow_state_transition",
+  "data_quality_monitoring",
+]);
+
+export const entityTypeEnum = z.enum([
+  "task",
+  "incident",
+  "lead",
+  "opportunity",
+  "workforce",
+  "governance",
+]);
+
+export const recordStatusEnum = z.enum([
+  "active",
+  "archived",
+  "cancelled",
+  "logically_deleted",
+  "quarantined",
+]);
+
+export const sourceAppEnum = z.enum([
+  "web_portal",
+  "mobile_app",
+  "tablet_app",
+  "API",
+  "bulk_import",
+  "internal_system",
+  "system_automation",
+]);
+
+export const baseIngestionSchema = z.object({
+  sessionId: z.string().max(255).optional(),
+  deviceId: z.string().max(255).optional(),
+  clientIpAddress: z.string().optional(),
+  timezoneOffset: z
+    .string()
+    .regex(/^[+-]\d{2}:\d{2}$/, {
+      message: "Format attendu : +HH:MM ou -HH:MM.",
+    })
+    .optional(),
+  languageCode: z
+    .string()
+    .length(2, {
+      message: "Le code langue doit contenir exactement 2 caractères (ex: fr, en).",
+    })
+    .optional(),
+  notesInternal: z
+    .string()
+    .max(2000, {
+      message: "Les notes internes ne peuvent pas dépasser 2000 caractères.",
+    })
+    .optional(),
+});
+
+export const eventInputSchema = z
+  .object({
+    eventHandle: eventHandleEnum,
+    activityTypeId: z.string({ error: "Le type d'activité est requis." }),
+    sourceModuleHandle: sourceModuleHandleEnum,
+    departmentId: z.string({ error: "Le département est requis." }),
+    teamId: z.string().optional(),
+    statusId: z.string({ error: "Le statut est requis." }),
+    workflowStatusId: z.string().optional(),
+    eventTimestamp: z.iso.datetime({
+      error: "Format de date invalide. Utilisez ISO 8601.",
+    }),
+    valueNumeric: z.number().optional(),
+    unitId: z.string().optional(),
+    valueText: z.string().max(2000).optional(),
+  })
+  .merge(baseIngestionSchema);
+
+export type EventInput = z.infer<typeof eventInputSchema>;
+
+export const dateRangeSchema = z
+  .object({
+    dateFrom: z.iso.date({ error: "Date de début invalide." }),
+    dateTo: z.iso.date({ error: "Date de fin invalide." }),
+  })
+  .refine((data) => data.dateFrom <= data.dateTo, {
+    message: "La date de début doit précéder la date de fin.",
+  });
+
+export const eventPayloadSchemas = {
+  task_created: taskCreatedPayloadSchema,
+  task_started: taskStartedPayloadSchema,
+  task_paused: taskPausedPayloadSchema,
+  task_resumed: taskResumedPayloadSchema,
+  task_blocked: taskBlockedPayloadSchema,
+  task_updated: taskUpdatedPayloadSchema,
+  task_completed: taskCompletedPayloadSchema,
+  task_reopened: taskReopenedPayloadSchema,
+  attendance_checked_in: attendanceCheckedInPayloadSchema,
+  attendance_checked_out: attendanceCheckedOutPayloadSchema,
+  incident_reported: incidentReportedPayloadSchema,
+  incident_investigation_started: incidentInvestigationStartedPayloadSchema,
+  incident_blocked: incidentBlockedPayloadSchema,
+  incident_resolved: incidentResolvedPayloadSchema,
+  incident_closed: incidentClosedPayloadSchema,
+  incident_reopened: incidentReopenedPayloadSchema,
+  lead_created: leadCreatedPayloadSchema,
+  lead_qualified: leadQualifiedPayloadSchema,
+  lead_disqualified: leadDisqualifiedPayloadSchema,
+  opportunity_evaluation_started: opportunityEvaluationStartedPayloadSchema,
+  opportunity_proposal_submitted: opportunityProposalSubmittedPayloadSchema,
+  opportunity_negotiation_started: opportunityNegotiationStartedPayloadSchema,
+  opportunity_closed_won: opportunityClosedWonPayloadSchema,
+  opportunity_closed_lost: opportunityClosedLostPayloadSchema,
+  client_interaction_logged: clientInteractionLoggedPayloadSchema,
+  project_update_submitted: projectUpdateSubmittedPayloadSchema,
+  asset_usage_recorded: assetUsageRecordedPayloadSchema,
+  workflow_state_changed: workflowStateChangedPayloadSchema,
+  validation_failed: validationFailedPayloadSchema,
+  validation_passed: validationPassedPayloadSchema,
+  data_corrected: dataCorrectedPayloadSchema,
+} satisfies Record<z.infer<typeof eventHandleEnum>, z.ZodTypeAny>;
+
+export const resolveEventSchema = (
+  eventHandle: z.infer<typeof eventHandleEnum>,
+): z.ZodTypeAny => eventPayloadSchemas[eventHandle];
