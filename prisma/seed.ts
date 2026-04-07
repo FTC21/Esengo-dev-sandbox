@@ -2219,6 +2219,12 @@ async function seedOperationalEvents() {
     entityId?: string | null;
     timestamp: string;
     sourceApp: string;
+    timezoneOffset?: string;
+    sessionId?: string;
+    deviceId?: string;
+    clientIpAddress?: string;
+    languageCode?: string;
+    notesInternal?: string;
     recordStatus?: RecordStatus;
     payload?: Prisma.InputJsonValue;
     valueNumeric?: number;
@@ -2240,6 +2246,12 @@ async function seedOperationalEvents() {
       eventTimestamp: dt(overrides.timestamp),
       eventDate: dateOnly(overrides.timestamp),
       sourceApp: overrides.sourceApp,
+      timezoneOffset: overrides.timezoneOffset ?? null,
+      sessionId: overrides.sessionId ?? null,
+      deviceId: overrides.deviceId ?? null,
+      clientIpAddress: overrides.clientIpAddress ?? null,
+      languageCode: overrides.languageCode ?? null,
+      notesInternal: overrides.notesInternal ?? null,
       recordStatus: overrides.recordStatus ?? RecordStatus.active,
       payload: overrides.payload,
       valueNumeric: overrides.valueNumeric ?? null,
@@ -2265,6 +2277,11 @@ async function seedOperationalEvents() {
       entityType: EntityType.workforce,
       timestamp: "2026-03-03T08:15",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260303-am",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.18.44",
+      languageCode: "fr",
     }),
     // A1-2: Lead created
     ev({
@@ -2280,6 +2297,11 @@ async function seedOperationalEvents() {
       entityId: leadA1.id,
       timestamp: "2026-03-03T08:30",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260303-am",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.18.44",
+      languageCode: "fr",
       payload: { source_channel: "referral", estimated_deal_value: 85000000 },
     }),
     // A1-3: Task created by supervisor
@@ -2296,6 +2318,12 @@ async function seedOperationalEvents() {
       entityId: taskA1.id,
       timestamp: "2026-03-03T09:00",
       sourceApp: "web_portal",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kone-20260303-admin",
+      deviceId: "web-kone-latitude7420",
+      clientIpAddress: "41.82.95.210",
+      languageCode: "fr",
+      notesInternal: "Assignment validated by sales supervisor.",
       payload: {
         assigned_to: kouadio.id,
         priority: "high",
@@ -2316,6 +2344,11 @@ async function seedOperationalEvents() {
       entityId: taskA1.id,
       timestamp: "2026-03-03T09:15",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260303-am",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.18.44",
+      languageCode: "fr",
     }),
     // A1-5: Kouadio checks out
     ev({
@@ -2330,6 +2363,11 @@ async function seedOperationalEvents() {
       entityType: EntityType.workforce,
       timestamp: "2026-03-03T17:30",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260303-pm",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.18.48",
+      languageCode: "fr",
       payload: { worked_hours: 9.25 },
     }),
     // A1-6: Kouadio checks in day 2
@@ -2360,6 +2398,11 @@ async function seedOperationalEvents() {
       entityId: taskA1.id,
       timestamp: "2026-03-05T10:00",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260305-field",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.19.12",
+      languageCode: "fr",
       payload: {
         pause_reason_category: "awaiting_input",
         pause_notes: "Client stuck in traffic, Riviera Golf",
@@ -2395,6 +2438,11 @@ async function seedOperationalEvents() {
       entityId: taskA1.id,
       timestamp: "2026-03-05T11:30",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260305-field",
+      deviceId: "mobile-kouadio-a55",
+      clientIpAddress: "102.136.19.12",
+      languageCode: "fr",
       payload: {
         actual_time_minutes: 150,
         quality_rating_score: 4,
@@ -2415,6 +2463,12 @@ async function seedOperationalEvents() {
       entityId: leadA1.id,
       timestamp: "2026-03-05T14:00",
       sourceApp: "web_portal",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kone-20260305-review",
+      deviceId: "web-kone-latitude7420",
+      clientIpAddress: "41.82.95.213",
+      languageCode: "fr",
+      notesInternal: "Qualification reviewed against financing proof.",
       payload: {
         qualification_criteria_met:
           "Budget confirmé ≥80M XOF, délai Q1 2026, financement pré-approuvé par SGBCI",
@@ -2449,6 +2503,11 @@ async function seedOperationalEvents() {
       entityId: oppA1.id,
       timestamp: "2026-03-08T14:00",
       sourceApp: "web_portal",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260308-dealdesk",
+      deviceId: "web-kouadio-macbookpro14",
+      clientIpAddress: "154.66.112.31",
+      languageCode: "fr",
       payload: { proposal_value: 82000000, proposal_currency: "XOF" },
     }),
     // A1-13: Opportunity negotiation started
@@ -2480,6 +2539,12 @@ async function seedOperationalEvents() {
       entityId: oppA1.id,
       timestamp: "2026-03-14T16:00",
       sourceApp: "web_portal",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kouadio-20260314-closure",
+      deviceId: "web-kouadio-macbookpro14",
+      clientIpAddress: "154.66.112.46",
+      languageCode: "fr",
+      notesInternal: "Deal closed after final legal verification.",
       payload: { final_deal_value: 83500000, deal_currency: "XOF" },
     }),
     // A1-15: Kouadio checks out day 2
@@ -2542,6 +2607,11 @@ async function seedOperationalEvents() {
       entityId: incidentA1.id,
       timestamp: "2026-03-07T10:30",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-traore-20260307-maint",
+      deviceId: "mobile-traore-redmi12",
+      clientIpAddress: "102.136.33.72",
+      languageCode: "fr",
       payload: { severity_level: "high", category: "maintenance" },
       valueText:
         "Fuite d'eau importante dans la salle de bain — plafond du voisin en dessous endommagé",
@@ -2609,6 +2679,12 @@ async function seedOperationalEvents() {
       entityId: incidentA1.id,
       timestamp: "2026-03-10T11:00",
       sourceApp: "mobile_app",
+      timezoneOffset: "+00:00",
+      sessionId: "sess-alpha-kone-20260310-resolution",
+      deviceId: "mobile-kone-iphone13",
+      clientIpAddress: "41.202.143.101",
+      languageCode: "fr",
+      notesInternal: "Resolution cost confirmed with maintenance vendor invoice.",
       payload: {
         resolution_description:
           "Fuite réparée par plombier Ets. Diakité, joints remplacés, test étanchéité OK",
