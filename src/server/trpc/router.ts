@@ -4,6 +4,8 @@ import { taskRouter } from "@/modules/capture/task-router";
 import { incidentRouter } from "@/modules/capture/incident-router";
 import { leadRouter } from "@/modules/capture/lead-router";
 import { opportunityRouter } from "@/modules/capture/opportunity-router";
+import { clientRouter } from "@/modules/capture/client-router";
+import { siteRouter } from "@/modules/capture/site-router";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -15,6 +17,8 @@ export const appRouter = createTRPCRouter({
   incident: incidentRouter,
   lead: leadRouter,
   opportunity: opportunityRouter,
+  client: clientRouter,
+  site: siteRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
