@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import {
+  createTRPCRouter,
+  protectedProcedure,
+  teamScopedProcedure,
+  departmentScopedProcedure,
+} from "@/server/trpc/init";
+import { createIncidentSchema, updateIncidentSchema } from "@/shared/schemas";
+import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+
+const incidentSortFieldEnum = z.enum(["createdAt", "severityLevel"]);
+const incidentSortSchema = z.object({
+  sortBy: incidentSortFieldEnum.default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const incidentRouter = createTRPCRouter({
+  createIncident: protectedProcedure
+    .input(createIncidentSchema)
+    .mutation(async ({ ctx, input }) => {
+      const department = await ctx.prisma.department.findFirst({
+        where: { id: input.departmentId, organizationId: ctx.organizationId },
+        select: { id: true },
+      });
+      if (!department) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Département introuvable." });
+      }
+
+      if (input.teamId) {
+        const team = await ctx.prisma.team.findFirst({
+          where: { id: input.teamId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!team) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Équipe introuvable." });
+        }
+      }
+
+      return ctx.prisma.incident.create({
+        data: {
+          organizationId: ctx.organizationId,
+          reportedByUserId: ctx.userId,
+          status: "reported",
+          departmentId: input.departmentId,
+          teamId: input.teamId ?? null,
+          severityLevel: input.severityLevel,
+          category: input.category,
+          description: input.description,
+        },
+        include: {
+          department: { select: { name: true } },
+          team: { select: { name: true } },
+          reportedByUser: { select: { name: true } },
+        },
+      });
+    }),
+
+  updateIncident: protectedProcedure
+    .input(updateIncidentSchema)
+    .mutation(async ({ ctx, input }) => {
+      const existing = await ctx.prisma.incident.findFirst({
+        where: { id: input.id, organizationId: ctx.organizationId },
+        select: { id: true, reportedByUserId: true, teamId: true, departmentId: true },
+      });
+      if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Incident introuvable." });
+
+      const isSelf = existing.reportedByUserId === ctx.userId;
+      const isTeam = ctx.permissions.includes("perm_view_team_records") && existing.teamId === ctx.teamId;
+      const isDept =
+        ctx.permissions.includes("perm_view_department_records") &&
+        existing.departmentId === ctx.departmentId;
+      const isCorrection = ctx.permissions.includes("perm_correct_submitted_data");
+      if (!isSelf && !isTeam && !isDept && !isCorrection) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Vous n'avez pas les droits pour modifier cet incident.",
+        });
+      }
+
+      if (input.departmentId) {
+        const department = await ctx.prisma.department.findFirst({
+          where: { id: input.departmentId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!department) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Département introuvable." });
+        }
+      }
+
+      if (input.teamId) {
+        const team = await ctx.prisma.team.findFirst({
+          where: { id: input.teamId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!team) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Équipe introuvable." });
+        }
+      }
+
+      const updateData: Record<string, unknown> = {};
+      if (input.departmentId !== undefined) updateData.departmentId = input.departmentId;
+      if (input.teamId !== undefined) updateData.teamId = input.teamId;
+      if (input.severityLevel !== undefined) updateData.severityLevel = input.severityLevel;
+      if (input.category !== undefined) updateData.category = input.category;
+      if (input.description !== undefined) updateData.description = input.description;
+      if (input.status !== undefined) updateData.status = input.status;
+
+      return ctx.prisma.incident.update({
+        where: { id: existing.id },
+        data: updateData,
+        include: {
+          department: { select: { name: true } },
+          team: { select: { name: true } },
+        },
+      });
+    }),
+
+  getIncident: protectedProcedure
+    .input(z.object({ id: z.string({ error: "L'identifiant est requis." }) }))
+    .query(async ({ ctx, input }) => {
+      const incident = await ctx.prisma.incident.findFirst({
+        where: { id: input.id, organizationId: ctx.organizationId },
+        include: {
+          department: { select: { name: true } },
+          team: { select: { name: true } },
+          reportedByUser: { select: { name: true, email: true } },
+        },
+      });
+      if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident introuvable." });
+      return incident;
+    }),
+
+  listMyIncidents: protectedProcedure
+    .input(offsetPaginationSchema.merge(incidentSortSchema))
+    .query(async ({ ctx, input }) => {
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, reportedByUserId: ctx.userId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.incident.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            department: { select: { name: true } },
+            team: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.incident.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+
+  listTeamIncidents: teamScopedProcedure
+    .input(offsetPaginationSchema.merge(incidentSortSchema))
+    .query(async ({ ctx, input }) => {
+      if (!ctx.teamId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Aucune équipe associée à votre compte." });
+      }
+
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, teamId: ctx.teamId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.incident.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            department: { select: { name: true } },
+            reportedByUser: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.incident.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+
+  listDeptIncidents: departmentScopedProcedure
+    .input(offsetPaginationSchema.merge(incidentSortSchema))
+    .query(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun département associé à votre compte.",
+        });
+      }
+
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, departmentId: ctx.departmentId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.incident.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            team: { select: { name: true } },
+            reportedByUser: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.incident.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+});
