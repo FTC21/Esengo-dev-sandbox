@@ -2,6 +2,84 @@ import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "@/server/trpc/init";
 import { ingestEvent } from "@/modules/capture/service";
 import { entityTypeEnum, eventInputSchema } from "@/shared/schemas";
+import { attendanceCheckedOutPayloadSchema } from "@/shared/schemas/events/attendance";
+import { assetUsageRecordedPayloadSchema } from "@/shared/schemas/events/asset-usage";
+import { clientInteractionLoggedPayloadSchema } from "@/shared/schemas/events/client-interaction";
+import {
+  incidentBlockedPayloadSchema,
+  incidentClosedPayloadSchema,
+  incidentInvestigationStartedPayloadSchema,
+  incidentReopenedPayloadSchema,
+  incidentResolvedPayloadSchema,
+} from "@/shared/schemas/events/incident";
+import {
+  leadDisqualifiedPayloadSchema,
+  leadQualifiedPayloadSchema,
+} from "@/shared/schemas/events/lead";
+import {
+  opportunityClosedLostPayloadSchema,
+  opportunityClosedWonPayloadSchema,
+  opportunityProposalSubmittedPayloadSchema,
+} from "@/shared/schemas/events/opportunity";
+import { projectUpdateSubmittedPayloadSchema } from "@/shared/schemas/events/project-update";
+import {
+  taskBlockedPayloadSchema,
+  taskCompletedPayloadSchema,
+  taskPausedPayloadSchema,
+  taskReopenedPayloadSchema,
+  taskResumedPayloadSchema,
+  taskUpdatedPayloadSchema,
+} from "@/shared/schemas/events/task";
+
+const tier2BaseInputSchema = z.object({
+  activityTypeId: z.string({ error: "Le type d'activité est requis." }),
+  departmentId: z.string({ error: "Le département est requis." }),
+  teamId: z.string().optional(),
+  statusId: z.string({ error: "Le statut est requis." }),
+  eventTimestamp: z.iso.datetime({
+    error: "Format de date invalide. Utilisez ISO 8601.",
+  }),
+  entityId: z.string({ error: "L'identifiant de l'entité est requis." }),
+  timezoneOffset: z.string().optional(),
+  sessionId: z.string().optional(),
+  deviceId: z.string().optional(),
+  clientIpAddress: z.string().optional(),
+  languageCode: z.string().optional(),
+  notesInternal: z.string().optional(),
+});
+
+const tier2WorkforceBaseInputSchema = z.object({
+  activityTypeId: z.string({ error: "Le type d'activité est requis." }),
+  departmentId: z.string({ error: "Le département est requis." }),
+  teamId: z.string().optional(),
+  statusId: z.string({ error: "Le statut est requis." }),
+  eventTimestamp: z.iso.datetime({
+    error: "Format de date invalide. Utilisez ISO 8601.",
+  }),
+  entityId: z.string().optional(),
+  timezoneOffset: z.string().optional(),
+  sessionId: z.string().optional(),
+  deviceId: z.string().optional(),
+  clientIpAddress: z.string().optional(),
+  languageCode: z.string().optional(),
+  notesInternal: z.string().optional(),
+});
+
+const tier1BaseInputSchema = z.object({
+  activityTypeId: z.string({ error: "Le type d'activité est requis." }),
+  departmentId: z.string({ error: "Le département est requis." }),
+  teamId: z.string().optional(),
+  statusId: z.string({ error: "Le statut est requis." }),
+  eventTimestamp: z.iso.datetime({
+    error: "Format de date invalide. Utilisez ISO 8601.",
+  }),
+  timezoneOffset: z.string().optional(),
+  sessionId: z.string().optional(),
+  deviceId: z.string().optional(),
+  clientIpAddress: z.string().optional(),
+  languageCode: z.string().optional(),
+  notesInternal: z.string().optional(),
+});
 
 export const captureRouter = createTRPCRouter({
   submitEvent: protectedProcedure
@@ -26,6 +104,552 @@ export const captureRouter = createTRPCRouter({
           teamId: ctx.teamId ?? null,
         },
         input,
+      ),
+    ),
+
+  submitTaskCreated: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_created",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskStarted: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_started",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskPaused: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskPausedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_paused",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskResumed: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskResumedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_resumed",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskBlocked: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskBlockedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_blocked",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskUpdated: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskUpdatedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_updated",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskCompleted: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskCompletedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_completed",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+  submitTaskReopened: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: taskReopenedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "task_reopened",
+          sourceModuleHandle: "operational_task_execution",
+          entityType: "task",
+        },
+      ),
+    ),
+
+  submitAttendanceCheckIn: protectedProcedure
+    .input(tier2WorkforceBaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "attendance_checked_in",
+          sourceModuleHandle: "attendance_workforce_tracking",
+          entityType: "workforce",
+        },
+      ),
+    ),
+  submitAttendanceCheckOut: protectedProcedure
+    .input(
+      tier2WorkforceBaseInputSchema.extend({
+        payload: attendanceCheckedOutPayloadSchema,
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "attendance_checked_out",
+          sourceModuleHandle: "attendance_workforce_tracking",
+          entityType: "workforce",
+        },
+      ),
+    ),
+
+  submitIncidentReported: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_reported",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+  submitIncidentInvestigationStarted: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({
+        payload: incidentInvestigationStartedPayloadSchema,
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_investigation_started",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+  submitIncidentBlocked: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({ payload: incidentBlockedPayloadSchema }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_blocked",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+  submitIncidentResolved: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({ payload: incidentResolvedPayloadSchema }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_resolved",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+  submitIncidentClosed: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({ payload: incidentClosedPayloadSchema }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_closed",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+  submitIncidentReopened: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({ payload: incidentReopenedPayloadSchema }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "incident_reopened",
+          sourceModuleHandle: "incident_issue_reporting",
+          entityType: "incident",
+        },
+      ),
+    ),
+
+  submitLeadCreated: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "lead_created",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "lead",
+        },
+      ),
+    ),
+  submitLeadQualified: protectedProcedure
+    .input(tier2BaseInputSchema.extend({ payload: leadQualifiedPayloadSchema }))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "lead_qualified",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "lead",
+        },
+      ),
+    ),
+  submitLeadDisqualified: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({ payload: leadDisqualifiedPayloadSchema }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "lead_disqualified",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "lead",
+        },
+      ),
+    ),
+
+  submitOppEvaluationStarted: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "opportunity_evaluation_started",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "opportunity",
+        },
+      ),
+    ),
+  submitOppProposalSubmitted: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({
+        payload: opportunityProposalSubmittedPayloadSchema,
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "opportunity_proposal_submitted",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "opportunity",
+        },
+      ),
+    ),
+  submitOppNegotiationStarted: protectedProcedure
+    .input(tier2BaseInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "opportunity_negotiation_started",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "opportunity",
+        },
+      ),
+    ),
+  submitOpportunityClosedWon: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({
+        payload: opportunityClosedWonPayloadSchema,
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "opportunity_closed_won",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "opportunity",
+        },
+      ),
+    ),
+  submitOpportunityClosedLost: protectedProcedure
+    .input(
+      tier2BaseInputSchema.extend({
+        payload: opportunityClosedLostPayloadSchema,
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "opportunity_closed_lost",
+          sourceModuleHandle: "lead_opportunity_tracking",
+          entityType: "opportunity",
+        },
+      ),
+    ),
+
+  submitClientInteraction: protectedProcedure
+    .input(tier1BaseInputSchema.and(clientInteractionLoggedPayloadSchema))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "client_interaction_logged",
+          sourceModuleHandle: "client_interaction_tracking",
+        },
+      ),
+    ),
+  submitProjectUpdate: protectedProcedure
+    .input(tier1BaseInputSchema.and(projectUpdateSubmittedPayloadSchema))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "project_update_submitted",
+          sourceModuleHandle: "project_initiative_tracking",
+        },
+      ),
+    ),
+  submitAssetUsage: protectedProcedure
+    .input(tier1BaseInputSchema.and(assetUsageRecordedPayloadSchema))
+    .mutation(async ({ ctx, input }) =>
+      ingestEvent(
+        {
+          prisma: ctx.prisma,
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+          departmentId: ctx.departmentId ?? null,
+          teamId: ctx.teamId ?? null,
+        },
+        {
+          ...input,
+          eventHandle: "asset_usage_recorded",
+          sourceModuleHandle: "resource_asset_usage_tracking",
+        },
       ),
     ),
 });
