@@ -6,6 +6,8 @@ import { leadRouter } from "@/modules/capture/lead-router";
 import { opportunityRouter } from "@/modules/capture/opportunity-router";
 import { clientRouter } from "@/modules/capture/client-router";
 import { siteRouter } from "@/modules/capture/site-router";
+import { projectRouter } from "@/modules/capture/project-router";
+import { assetRouter } from "@/modules/capture/asset-router";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -19,6 +21,8 @@ export const appRouter = createTRPCRouter({
   opportunity: opportunityRouter,
   client: clientRouter,
   site: siteRouter,
+  project: projectRouter,
+  asset: assetRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
