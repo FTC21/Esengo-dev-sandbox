@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# temp files
+temp_cursor_agent_prompt.md
+
