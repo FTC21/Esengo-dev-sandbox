@@ -71,6 +71,8 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
       organizationId: ctx.organizationId,
       role: ctx.role,
       permissions,
+      departmentId: userRecord?.departmentId ?? null,
+      teamId: userRecord?.teamId ?? null,
     },
   });
 });
