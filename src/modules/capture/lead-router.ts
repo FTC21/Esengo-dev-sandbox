@@ -1,0 +1,232 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import {
+  createTRPCRouter,
+  protectedProcedure,
+  teamScopedProcedure,
+  departmentScopedProcedure,
+} from "@/server/trpc/init";
+import { createLeadSchema, updateLeadSchema } from "@/shared/schemas";
+import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+
+const leadSortFieldEnum = z.enum(["createdAt", "estimatedDealValue"]);
+const leadSortSchema = z.object({
+  sortBy: leadSortFieldEnum.default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const leadRouter = createTRPCRouter({
+  createLead: protectedProcedure
+    .input(createLeadSchema)
+    .mutation(async ({ ctx, input }) => {
+      const department = await ctx.prisma.department.findFirst({
+        where: { id: input.departmentId, organizationId: ctx.organizationId },
+        select: { id: true },
+      });
+      if (!department) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Département introuvable." });
+      }
+
+      if (input.clientId) {
+        const client = await ctx.prisma.client.findFirst({
+          where: { id: input.clientId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!client) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Client introuvable." });
+        }
+      }
+
+      return ctx.prisma.lead.create({
+        data: {
+          organizationId: ctx.organizationId,
+          createdByUserId: ctx.userId,
+          status: "created",
+          departmentId: input.departmentId,
+          clientId: input.clientId ?? null,
+          sourceChannel: input.sourceChannel,
+          estimatedDealValue: input.estimatedDealValue,
+          probability: input.probability,
+          notes: input.notes,
+        },
+        include: {
+          department: { select: { name: true } },
+          client: { select: { name: true } },
+          createdByUser: { select: { name: true } },
+        },
+      });
+    }),
+
+  updateLead: protectedProcedure
+    .input(updateLeadSchema)
+    .mutation(async ({ ctx, input }) => {
+      const existing = await ctx.prisma.lead.findFirst({
+        where: { id: input.id, organizationId: ctx.organizationId },
+        select: { id: true, createdByUserId: true, departmentId: true },
+      });
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Lead introuvable." });
+      }
+
+      const teamDepartment = ctx.teamId
+        ? await ctx.prisma.team.findFirst({
+            where: { id: ctx.teamId, organizationId: ctx.organizationId },
+            select: { departmentId: true },
+          })
+        : null;
+
+      const isSelf = existing.createdByUserId === ctx.userId;
+      const isTeam =
+        ctx.permissions.includes("perm_view_team_records") &&
+        Boolean(teamDepartment?.departmentId && existing.departmentId === teamDepartment.departmentId);
+      const isDept =
+        ctx.permissions.includes("perm_view_department_records") &&
+        existing.departmentId === ctx.departmentId;
+      const isCorrection = ctx.permissions.includes("perm_correct_submitted_data");
+      if (!isSelf && !isTeam && !isDept && !isCorrection) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Vous n'avez pas les droits pour modifier ce lead.",
+        });
+      }
+
+      if (input.departmentId) {
+        const department = await ctx.prisma.department.findFirst({
+          where: { id: input.departmentId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!department) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Département introuvable." });
+        }
+      }
+
+      if (input.clientId) {
+        const client = await ctx.prisma.client.findFirst({
+          where: { id: input.clientId, organizationId: ctx.organizationId },
+          select: { id: true },
+        });
+        if (!client) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Client introuvable." });
+        }
+      }
+
+      const updateData: Record<string, unknown> = {};
+      if (input.departmentId !== undefined) updateData.departmentId = input.departmentId;
+      if (input.clientId !== undefined) updateData.clientId = input.clientId;
+      if (input.sourceChannel !== undefined) updateData.sourceChannel = input.sourceChannel;
+      if (input.estimatedDealValue !== undefined) updateData.estimatedDealValue = input.estimatedDealValue;
+      if (input.probability !== undefined) updateData.probability = input.probability;
+      if (input.notes !== undefined) updateData.notes = input.notes;
+      if (input.status !== undefined) updateData.status = input.status;
+
+      return ctx.prisma.lead.update({
+        where: { id: existing.id },
+        data: updateData,
+        include: {
+          department: { select: { name: true } },
+          client: { select: { name: true } },
+          createdByUser: { select: { name: true } },
+        },
+      });
+    }),
+
+  getLead: protectedProcedure
+    .input(z.object({ id: z.string({ error: "L'identifiant est requis." }) }))
+    .query(async ({ ctx, input }) => {
+      const lead = await ctx.prisma.lead.findFirst({
+        where: { id: input.id, organizationId: ctx.organizationId },
+        include: {
+          department: { select: { name: true } },
+          client: { select: { name: true } },
+          createdByUser: { select: { name: true } },
+        },
+      });
+      if (!lead) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Lead introuvable." });
+      }
+      return lead;
+    }),
+
+  listMyLeads: protectedProcedure
+    .input(offsetPaginationSchema.merge(leadSortSchema))
+    .query(async ({ ctx, input }) => {
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, createdByUserId: ctx.userId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.lead.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            department: { select: { name: true } },
+            client: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.lead.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+
+  listTeamLeads: teamScopedProcedure
+    .input(offsetPaginationSchema.merge(leadSortSchema))
+    .query(async ({ ctx, input }) => {
+      if (!ctx.teamId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Aucune équipe associée à votre compte." });
+      }
+
+      const team = await ctx.prisma.team.findFirst({
+        where: { id: ctx.teamId, organizationId: ctx.organizationId },
+        select: { departmentId: true },
+      });
+      if (!team) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Équipe introuvable." });
+      }
+
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, departmentId: team.departmentId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.lead.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            department: { select: { name: true } },
+            client: { select: { name: true } },
+            createdByUser: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.lead.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+
+  listDeptLeads: departmentScopedProcedure
+    .input(offsetPaginationSchema.merge(leadSortSchema))
+    .query(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun département associé à votre compte.",
+        });
+      }
+
+      const skip = (input.page - 1) * input.pageSize;
+      const where = { organizationId: ctx.organizationId, departmentId: ctx.departmentId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.lead.findMany({
+          where,
+          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: input.pageSize,
+          include: {
+            client: { select: { name: true } },
+            createdByUser: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.lead.count({ where }),
+      ]);
+      return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
+    }),
+});
