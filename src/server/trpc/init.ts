@@ -77,6 +77,84 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   });
 });
 
+// ── teamScopedProcedure ──
+// Requires: perm_view_team_records
+// Used by: listTeamTasks, listTeamIncidents, listTeamLeads, listTeamOpps
+// Typical first role: role_supervisor
+export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (!ctx.permissions.includes("perm_view_team_records")) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Accès équipe requis.",
+    });
+  }
+  return next({ ctx });
+});
+
+// ── departmentScopedProcedure ──
+// Requires: perm_view_department_records
+// Used by: listDepartmentTasks, listDeptIncidents, listDeptLeads, listDeptOpps
+// Typical first role: role_department_head
+// SCOPE INCLUSIVITY: Includes all teams in the department
+export const departmentScopedProcedure = protectedProcedure.use(
+  async ({ ctx, next }) => {
+    if (!ctx.permissions.includes("perm_view_department_records")) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Accès département requis.",
+      });
+    }
+    return next({ ctx });
+  },
+);
+
+// ── enterpriseScopedProcedure ──
+// Requires: perm_view_enterprise_records
+// Used by: listClients, listSites, listProjects, listAssets (enterprise-wide read)
+// Typical first role: role_executive
+// SCOPE INCLUSIVITY: Includes all departments and teams in the organization
+export const enterpriseScopedProcedure = protectedProcedure.use(
+  async ({ ctx, next }) => {
+    if (!ctx.permissions.includes("perm_view_enterprise_records")) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Accès entreprise requis.",
+      });
+    }
+    return next({ ctx });
+  },
+);
+
+// ── managerScopedProcedure ──
+// Requires: perm_approve_workflow_action
+// Used by: deactivateClient, deactivateSite, deactivateAsset
+// Typical first role: role_manager
+export const managerScopedProcedure = protectedProcedure.use(
+  async ({ ctx, next }) => {
+    if (!ctx.permissions.includes("perm_approve_workflow_action")) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Droits responsable requis.",
+      });
+    }
+    return next({ ctx });
+  },
+);
+
+// ── adminScopedProcedure ──
+// Requires: perm_manage_users
+// Used by: Admin operations (Phase 5)
+// Typical first role: role_system_admin
+export const adminScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (!ctx.permissions.includes("perm_manage_users")) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Droits admin requis.",
+    });
+  }
+  return next({ ctx });
+});
+
 // Router and middleware exports
 export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
