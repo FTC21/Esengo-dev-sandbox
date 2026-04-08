@@ -6,6 +6,7 @@ import {
   teamScopedProcedure,
   departmentScopedProcedure,
 } from "@/server/trpc/init";
+import { ingestEvent } from "@/modules/capture/service";
 import { createTaskSchema, updateTaskSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
@@ -22,6 +23,7 @@ export const taskRouter = createTRPCRouter({
       if (!ctx.departmentId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
       }
+      const departmentId = ctx.departmentId;
 
       const department = await ctx.prisma.department.findFirst({
         where: { id: ctx.departmentId, organizationId: ctx.organizationId },
@@ -61,30 +63,71 @@ export const taskRouter = createTRPCRouter({
         }
       }
 
-      return ctx.prisma.task.create({
-        data: {
-          organizationId: ctx.organizationId,
-          createdByUserId: ctx.userId,
-          status: "created",
-          title: input.title,
-          description: input.description,
-          category: input.category,
-          departmentId: ctx.departmentId,
-          teamId: input.teamId ?? null,
-          assignedUserId: input.assignedUserId,
-          priorityId: input.priorityId,
-          workflowTemplateId: input.workflowTemplateId ?? null,
-          dueDate: new Date(input.dueDate),
-          estimatedMinutes: input.estimatedMinutes ?? null,
-          isBillable: input.isBillable ?? false,
-        },
-        include: {
-          department: { select: { name: true } },
-          team: { select: { name: true } },
-          assignedUser: { select: { name: true } },
-          priority: { select: { labelFr: true, handle: true } },
-          createdByUser: { select: { name: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const defaultActivityType = await tx.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        });
+        const defaultStatus = await tx.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        });
+        if (!defaultActivityType || !defaultStatus) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Configuration des références d'événement introuvable.",
+          });
+        }
+
+        const task = await tx.task.create({
+          data: {
+            organizationId: ctx.organizationId,
+            createdByUserId: ctx.userId,
+            status: "created",
+            title: input.title,
+            description: input.description,
+            category: input.category,
+            departmentId,
+            teamId: input.teamId ?? undefined,
+            assignedUserId: input.assignedUserId,
+            priorityId: input.priorityId,
+            workflowTemplateId: input.workflowTemplateId ?? null,
+            dueDate: new Date(input.dueDate),
+            estimatedMinutes: input.estimatedMinutes ?? null,
+            isBillable: input.isBillable ?? false,
+          },
+          include: {
+            department: { select: { name: true } },
+            team: { select: { name: true } },
+            assignedUser: { select: { name: true } },
+            priority: { select: { labelFr: true, handle: true } },
+            createdByUser: { select: { name: true } },
+          },
+        });
+
+        await ingestEvent(
+          {
+            prisma: ctx.prisma,
+            organizationId: ctx.organizationId,
+            userId: ctx.userId,
+            departmentId,
+            teamId: ctx.teamId ?? null,
+          },
+          {
+            eventHandle: "task_created",
+            sourceModuleHandle: "operational_task_execution",
+            entityType: "task",
+            entityId: task.id,
+            activityTypeId: defaultActivityType.id,
+            statusId: defaultStatus.id,
+            departmentId,
+            teamId: input.teamId ?? undefined,
+            eventTimestamp: new Date().toISOString(),
+          },
+          tx,
+        );
+
+        return task;
       });
     }),
 

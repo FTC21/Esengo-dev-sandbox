@@ -6,6 +6,7 @@ import {
   teamScopedProcedure,
   departmentScopedProcedure,
 } from "@/server/trpc/init";
+import { ingestEvent } from "@/modules/capture/service";
 import { createLeadSchema, updateLeadSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
@@ -22,6 +23,7 @@ export const leadRouter = createTRPCRouter({
       if (!ctx.departmentId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
       }
+      const departmentId = ctx.departmentId;
 
       const department = await ctx.prisma.department.findFirst({
         where: { id: ctx.departmentId, organizationId: ctx.organizationId },
@@ -41,23 +43,64 @@ export const leadRouter = createTRPCRouter({
         }
       }
 
-      return ctx.prisma.lead.create({
-        data: {
-          organizationId: ctx.organizationId,
-          createdByUserId: ctx.userId,
-          status: "created",
-          departmentId: ctx.departmentId,
-          clientId: input.clientId ?? null,
-          sourceChannel: input.sourceChannel,
-          estimatedDealValue: input.estimatedDealValue,
-          probability: input.probability,
-          notes: input.notes,
-        },
-        include: {
-          department: { select: { name: true } },
-          client: { select: { name: true } },
-          createdByUser: { select: { name: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const defaultActivityType = await tx.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        });
+        const defaultStatus = await tx.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        });
+        if (!defaultActivityType || !defaultStatus) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Configuration des références d'événement introuvable.",
+          });
+        }
+
+        const lead = await tx.lead.create({
+          data: {
+            organizationId: ctx.organizationId,
+            createdByUserId: ctx.userId,
+            status: "created",
+            departmentId,
+            clientId: input.clientId ?? undefined,
+            sourceChannel: input.sourceChannel,
+            estimatedDealValue: input.estimatedDealValue,
+            probability: input.probability,
+            notes: input.notes,
+          },
+          include: {
+            department: { select: { name: true } },
+            client: { select: { name: true } },
+            createdByUser: { select: { name: true } },
+          },
+        });
+
+        await ingestEvent(
+          {
+            prisma: ctx.prisma,
+            organizationId: ctx.organizationId,
+            userId: ctx.userId,
+            departmentId,
+            teamId: ctx.teamId ?? null,
+          },
+          {
+            eventHandle: "lead_created",
+            sourceModuleHandle: "lead_opportunity_tracking",
+            entityType: "lead",
+            entityId: lead.id,
+            activityTypeId: defaultActivityType.id,
+            statusId: defaultStatus.id,
+            departmentId,
+            teamId: ctx.teamId ?? undefined,
+            eventTimestamp: new Date().toISOString(),
+          },
+          tx,
+        );
+
+        return lead;
       });
     }),
 

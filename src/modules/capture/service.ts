@@ -8,6 +8,20 @@ import {
 import type { TRPCContext } from "@/server/trpc/init";
 
 type PrismaContextClient = TRPCContext["prisma"];
+type IngestPrismaClient = Pick<
+  PrismaContextClient,
+  | "projectEvent"
+  | "clientEvent"
+  | "assetEvent"
+  | "operationalEvent"
+  | "task"
+  | "incident"
+  | "lead"
+  | "opportunity"
+  | "project"
+  | "client"
+  | "asset"
+>;
 
 interface IngestEventContext {
   prisma: PrismaContextClient;
@@ -104,7 +118,12 @@ function deriveEventDate(eventTimestamp: string): Date {
   return new Date(Date.UTC(ts.getUTCFullYear(), ts.getUTCMonth(), ts.getUTCDate()));
 }
 
-export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInput) {
+export async function ingestEvent(
+  ctx: IngestEventContext,
+  input: IngestEventInput,
+  tx?: IngestPrismaClient,
+) {
+  const prismaClient: IngestPrismaClient = tx ?? ctx.prisma;
   const baseValidation = eventInputSchema.safeParse(input);
   if (!baseValidation.success) {
     throw new TRPCError({
@@ -177,7 +196,7 @@ export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInp
     }
 
     await verifyEntityTenantScope(
-      ctx.prisma,
+      prismaClient,
       tier1Config.table.replace("Event", ""),
       fkValue,
       ctx.organizationId,
@@ -190,7 +209,7 @@ export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInp
     ENTITY_BEARING_FAMILIES.includes(entityType)
   ) {
     await verifyEntityTenantScope(
-      ctx.prisma,
+      prismaClient,
       entityType,
       input.entityId,
       ctx.organizationId,
@@ -198,13 +217,13 @@ export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInp
   }
 
   if (isTier1) {
-    return persistTier1Event(ctx, input, enrichedData);
+    return persistTier1Event(prismaClient, input, enrichedData);
   }
-  return persistTier2Event(ctx, input, enrichedData, entityType);
+  return persistTier2Event(prismaClient, input, enrichedData, entityType);
 }
 
 async function persistTier1Event(
-  ctx: IngestEventContext,
+  prismaClient: IngestPrismaClient,
   input: IngestEventInput,
   enriched: Record<string, unknown>,
 ) {
@@ -221,7 +240,7 @@ async function persistTier1Event(
         progressStatusRag: (input.progressStatusRag as string | undefined) ?? undefined,
         progressNotes: (input.progressNotes as string | undefined) ?? undefined,
       };
-      return await ctx.prisma.projectEvent.create({ data });
+      return await prismaClient.projectEvent.create({ data });
     }
     if (tier1Config.table === "clientEvent") {
       const data: Prisma.ClientEventUncheckedCreateInput = {
@@ -236,7 +255,7 @@ async function persistTier1Event(
           ? new Date(String(input.followUpDate))
           : undefined,
       };
-      return await ctx.prisma.clientEvent.create({ data });
+      return await prismaClient.clientEvent.create({ data });
     }
 
     const data: Prisma.AssetEventUncheckedCreateInput = {
@@ -247,14 +266,14 @@ async function persistTier1Event(
       relatedTaskId: (input.relatedTaskId as string | undefined) ?? undefined,
       wastePercentage: (input.wastePercentage as number | undefined) ?? undefined,
     };
-    return await ctx.prisma.assetEvent.create({ data });
+    return await prismaClient.assetEvent.create({ data });
   } catch (error) {
     handlePersistenceError(error);
   }
 }
 
 async function persistTier2Event(
-  ctx: IngestEventContext,
+  prismaClient: IngestPrismaClient,
   input: IngestEventInput,
   enriched: Record<string, unknown>,
   entityType: EntityType,
@@ -268,7 +287,7 @@ async function persistTier2Event(
         entityId: input.entityId ?? null,
         payload: (input.payload as Prisma.InputJsonValue | undefined) ?? undefined,
     };
-    return await ctx.prisma.operationalEvent.create({ data });
+    return await prismaClient.operationalEvent.create({ data });
   } catch (error) {
     handlePersistenceError(error);
   }
@@ -306,7 +325,7 @@ function buildBaseFields(
 }
 
 async function verifyEntityTenantScope(
-  prisma: PrismaContextClient,
+  prisma: IngestPrismaClient,
   entityName: string,
   entityId: string,
   organizationId: string,

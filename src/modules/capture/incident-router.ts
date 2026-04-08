@@ -6,6 +6,7 @@ import {
   teamScopedProcedure,
   departmentScopedProcedure,
 } from "@/server/trpc/init";
+import { ingestEvent } from "@/modules/capture/service";
 import { createIncidentSchema, updateIncidentSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
@@ -22,6 +23,7 @@ export const incidentRouter = createTRPCRouter({
       if (!ctx.departmentId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
       }
+      const departmentId = ctx.departmentId;
 
       const department = await ctx.prisma.department.findFirst({
         where: { id: ctx.departmentId, organizationId: ctx.organizationId },
@@ -41,22 +43,63 @@ export const incidentRouter = createTRPCRouter({
         }
       }
 
-      return ctx.prisma.incident.create({
-        data: {
-          organizationId: ctx.organizationId,
-          reportedByUserId: ctx.userId,
-          status: "reported",
-          departmentId: ctx.departmentId,
-          teamId: input.teamId ?? null,
-          severityLevel: input.severityLevel,
-          category: input.category,
-          description: input.description,
-        },
-        include: {
-          department: { select: { name: true } },
-          team: { select: { name: true } },
-          reportedByUser: { select: { name: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const defaultActivityType = await tx.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        });
+        const defaultStatus = await tx.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        });
+        if (!defaultActivityType || !defaultStatus) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Configuration des références d'événement introuvable.",
+          });
+        }
+
+        const incident = await tx.incident.create({
+          data: {
+            organizationId: ctx.organizationId,
+            reportedByUserId: ctx.userId,
+            status: "reported",
+            departmentId,
+            teamId: input.teamId ?? undefined,
+            severityLevel: input.severityLevel,
+            category: input.category,
+            description: input.description,
+          },
+          include: {
+            department: { select: { name: true } },
+            team: { select: { name: true } },
+            reportedByUser: { select: { name: true } },
+          },
+        });
+
+        await ingestEvent(
+          {
+            prisma: ctx.prisma,
+            organizationId: ctx.organizationId,
+            userId: ctx.userId,
+            departmentId,
+            teamId: ctx.teamId ?? null,
+          },
+          {
+            eventHandle: "incident_reported",
+            sourceModuleHandle: "incident_issue_reporting",
+            entityType: "incident",
+            entityId: incident.id,
+            activityTypeId: defaultActivityType.id,
+            statusId: defaultStatus.id,
+            departmentId,
+            teamId: input.teamId ?? undefined,
+            eventTimestamp: new Date().toISOString(),
+          },
+          tx,
+        );
+
+        return incident;
       });
     }),
 
