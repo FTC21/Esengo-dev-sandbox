@@ -98,6 +98,12 @@ const ENTITY_BEARING_FAMILIES: EntityType[] = [
   EntityType.opportunity,
 ];
 
+// Server-derived eventDate — UTC-safe for Abidjan (UTC+0, no DST)
+function deriveEventDate(eventTimestamp: string): Date {
+  const ts = new Date(eventTimestamp);
+  return new Date(Date.UTC(ts.getUTCFullYear(), ts.getUTCMonth(), ts.getUTCDate()));
+}
+
 export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInput) {
   const baseValidation = eventInputSchema.safeParse(input);
   if (!baseValidation.success) {
@@ -108,12 +114,11 @@ export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInp
     });
   }
 
-  const eventSchema = resolveEventSchema(input.eventHandle);
-  if (eventSchema) {
-    const isTier1 = input.eventHandle in TIER_1_HANDLES;
-    const dataToValidate = isTier1 ? input : input.payload;
-    if (dataToValidate) {
-      const payloadValidation = eventSchema.safeParse(dataToValidate);
+  const resolution = resolveEventSchema(input.eventHandle);
+  if (resolution) {
+    const target = resolution.surface === "payload" ? input.payload : input;
+    if (target) {
+      const payloadValidation = resolution.schema.safeParse(target);
       if (!payloadValidation.success) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -124,15 +129,19 @@ export async function ingestEvent(ctx: IngestEventContext, input: IngestEventInp
     }
   }
 
-  const eventDate = new Date(
-    `${new Date(input.eventTimestamp).toISOString().split("T")[0]}T00:00:00.000Z`,
-  );
+  // Rule 3: No unexpected payload on no-T12 events
+  if (!resolution && input.payload && Object.keys(input.payload).length > 0) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Cet événement n'accepte pas de données supplémentaires.",
+    });
+  }
 
   const enrichedData = {
     organizationId: ctx.organizationId,
     userId: ctx.userId,
     createdByUserId: ctx.userId,
-    eventDate,
+    eventDate: deriveEventDate(input.eventTimestamp),
     recordStatus: RecordStatus.active,
   };
 

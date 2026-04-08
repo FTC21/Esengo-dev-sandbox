@@ -10,7 +10,6 @@ import {
   dataCorrectedPayloadSchema,
   validationFailedPayloadSchema,
   validationPassedPayloadSchema,
-  workflowStateChangedPayloadSchema,
 } from "@/shared/schemas/events/governance";
 import {
   incidentBlockedPayloadSchema,
@@ -36,11 +35,9 @@ import { projectUpdateSubmittedPayloadSchema } from "@/shared/schemas/events/pro
 import {
   taskBlockedPayloadSchema,
   taskCompletedPayloadSchema,
-  taskCreatedPayloadSchema,
   taskPausedPayloadSchema,
   taskReopenedPayloadSchema,
   taskResumedPayloadSchema,
-  taskStartedPayloadSchema,
   taskUpdatedPayloadSchema,
 } from "@/shared/schemas/events/task";
 
@@ -184,40 +181,57 @@ export const dateRangeSchema = z
     message: "La date de début doit précéder la date de fin.",
   });
 
-export const eventPayloadSchemas = {
-  task_created: taskCreatedPayloadSchema,
-  task_started: taskStartedPayloadSchema,
-  task_paused: taskPausedPayloadSchema,
-  task_resumed: taskResumedPayloadSchema,
-  task_blocked: taskBlockedPayloadSchema,
-  task_updated: taskUpdatedPayloadSchema,
-  task_completed: taskCompletedPayloadSchema,
-  task_reopened: taskReopenedPayloadSchema,
-  attendance_checked_in: attendanceCheckedInPayloadSchema,
-  attendance_checked_out: attendanceCheckedOutPayloadSchema,
-  incident_reported: incidentReportedPayloadSchema,
-  incident_investigation_started: incidentInvestigationStartedPayloadSchema,
-  incident_blocked: incidentBlockedPayloadSchema,
-  incident_resolved: incidentResolvedPayloadSchema,
-  incident_closed: incidentClosedPayloadSchema,
-  incident_reopened: incidentReopenedPayloadSchema,
-  lead_created: leadCreatedPayloadSchema,
-  lead_qualified: leadQualifiedPayloadSchema,
-  lead_disqualified: leadDisqualifiedPayloadSchema,
-  opportunity_evaluation_started: opportunityEvaluationStartedPayloadSchema,
-  opportunity_proposal_submitted: opportunityProposalSubmittedPayloadSchema,
-  opportunity_negotiation_started: opportunityNegotiationStartedPayloadSchema,
-  opportunity_closed_won: opportunityClosedWonPayloadSchema,
-  opportunity_closed_lost: opportunityClosedLostPayloadSchema,
-  client_interaction_logged: clientInteractionLoggedPayloadSchema,
-  project_update_submitted: projectUpdateSubmittedPayloadSchema,
-  asset_usage_recorded: assetUsageRecordedPayloadSchema,
-  workflow_state_changed: workflowStateChangedPayloadSchema,
-  validation_failed: validationFailedPayloadSchema,
-  validation_passed: validationPassedPayloadSchema,
-  data_corrected: dataCorrectedPayloadSchema,
-} satisfies Record<z.infer<typeof eventHandleEnum>, z.ZodTypeAny>;
+export interface EventSchemaResolution {
+  surface: "payload" | "root";
+  schema: z.ZodType;
+}
 
-export const resolveEventSchema = (
-  eventHandle: z.infer<typeof eventHandleEnum>,
-): z.ZodTypeAny => eventPayloadSchemas[eventHandle];
+const eventSchemaMap: Record<string, EventSchemaResolution | null> = {
+  task_created: null,
+  task_started: null,
+  task_paused: { surface: "payload", schema: taskPausedPayloadSchema },
+  task_resumed: { surface: "payload", schema: taskResumedPayloadSchema },
+  task_blocked: { surface: "payload", schema: taskBlockedPayloadSchema },
+  task_updated: { surface: "payload", schema: taskUpdatedPayloadSchema },
+  task_completed: { surface: "payload", schema: taskCompletedPayloadSchema },
+  task_reopened: { surface: "payload", schema: taskReopenedPayloadSchema },
+  attendance_checked_in: { surface: "payload", schema: attendanceCheckedInPayloadSchema },
+  attendance_checked_out: { surface: "payload", schema: attendanceCheckedOutPayloadSchema },
+  incident_reported: { surface: "payload", schema: incidentReportedPayloadSchema },
+  incident_investigation_started: {
+    surface: "payload",
+    schema: incidentInvestigationStartedPayloadSchema,
+  },
+  incident_blocked: { surface: "payload", schema: incidentBlockedPayloadSchema },
+  incident_resolved: { surface: "payload", schema: incidentResolvedPayloadSchema },
+  incident_closed: { surface: "payload", schema: incidentClosedPayloadSchema },
+  incident_reopened: { surface: "payload", schema: incidentReopenedPayloadSchema },
+  lead_created: { surface: "payload", schema: leadCreatedPayloadSchema },
+  lead_qualified: { surface: "payload", schema: leadQualifiedPayloadSchema },
+  lead_disqualified: { surface: "payload", schema: leadDisqualifiedPayloadSchema },
+  opportunity_evaluation_started: {
+    surface: "payload",
+    schema: opportunityEvaluationStartedPayloadSchema,
+  },
+  opportunity_proposal_submitted: {
+    surface: "payload",
+    schema: opportunityProposalSubmittedPayloadSchema,
+  },
+  opportunity_negotiation_started: {
+    surface: "payload",
+    schema: opportunityNegotiationStartedPayloadSchema,
+  },
+  opportunity_closed_won: { surface: "payload", schema: opportunityClosedWonPayloadSchema },
+  opportunity_closed_lost: { surface: "payload", schema: opportunityClosedLostPayloadSchema },
+  project_update_submitted: { surface: "root", schema: projectUpdateSubmittedPayloadSchema },
+  client_interaction_logged: { surface: "root", schema: clientInteractionLoggedPayloadSchema },
+  asset_usage_recorded: { surface: "root", schema: assetUsageRecordedPayloadSchema },
+  workflow_state_changed: null,
+  validation_failed: { surface: "payload", schema: validationFailedPayloadSchema },
+  validation_passed: { surface: "payload", schema: validationPassedPayloadSchema },
+  data_corrected: { surface: "payload", schema: dataCorrectedPayloadSchema },
+};
+
+export function resolveEventSchema(eventHandle: string): EventSchemaResolution | null {
+  return eventSchemaMap[eventHandle] ?? null;
+}
