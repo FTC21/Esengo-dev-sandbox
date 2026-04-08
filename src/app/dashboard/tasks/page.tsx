@@ -1,12 +1,9 @@
+import { TasksPanel } from "./tasks-panel";
+
 export default function TasksPage() {
   return (
     <div className="mx-auto max-w-3xl">
-      <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-        Tâches
-      </h2>
-      <p className="mt-4 text-muted-foreground">
-        Cette section sera disponible prochainement.
-      </p>
+      <TasksPanel />
     </div>
   );
 }

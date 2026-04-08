@@ -8,6 +8,7 @@ import { clientRouter } from "@/modules/capture/client-router";
 import { siteRouter } from "@/modules/capture/site-router";
 import { projectRouter } from "@/modules/capture/project-router";
 import { assetRouter } from "@/modules/capture/asset-router";
+import { lookupRouter } from "@/modules/capture/lookup-router";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -23,6 +24,7 @@ export const appRouter = createTRPCRouter({
   site: siteRouter,
   project: projectRouter,
   asset: assetRouter,
+  lookup: lookupRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
