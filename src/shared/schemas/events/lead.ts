@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { baseIngestionSchema } from "@/shared/schemas/base/ingestion-context";
 
 export const leadCreatedPayloadSchema = z
   .object({

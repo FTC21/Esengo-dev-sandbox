@@ -11,6 +11,7 @@ export * from "./events/client-interaction";
 export * from "./events/project-update";
 export * from "./events/asset-usage";
 export * from "./events/governance";
+export * from "./events/registry";
 
 export * from "./entities/task";
 export * from "./entities/incident";

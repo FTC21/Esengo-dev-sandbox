@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Building,
   CheckSquare,
+  Clock3,
   LayoutDashboard,
   TrendingUp,
   UserPlus,
@@ -27,6 +28,11 @@ const NAV_ITEMS = [
     href: "/dashboard/tasks",
     label: "Tâches",
     icon: CheckSquare,
+  },
+  {
+    href: "/dashboard/attendance",
+    label: "Pointage",
+    icon: Clock3,
   },
   {
     href: "/dashboard/leads",

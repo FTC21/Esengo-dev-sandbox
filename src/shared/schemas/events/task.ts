@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
-import { eventInputSchema } from "@/shared/schemas/base/event-base";
+import { baseIngestionSchema } from "@/shared/schemas/base/ingestion-context";
+import { eventInputSchema } from "@/shared/schemas/base/event-input";
 
 // WB3 §3.2: no T12 payload for task_created (base only in Phase 2)
 export const taskCreatedPayloadSchema = z.object({}).merge(baseIngestionSchema);

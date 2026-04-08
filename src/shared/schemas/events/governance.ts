@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { baseIngestionSchema } from "@/shared/schemas/base/ingestion-context";
 
 // Meta-event without T12 payload fields.
 export const workflowStateChangedPayloadSchema = z.object({}).merge(baseIngestionSchema);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, protectedProcedure } from "@/server/trpc/init";
 import { ingestEvent } from "@/modules/capture/service";
 import { entityTypeEnum, eventInputSchema } from "@/shared/schemas";
@@ -49,14 +50,9 @@ const tier2BaseInputSchema = z.object({
 });
 
 const tier2WorkforceBaseInputSchema = z.object({
-  activityTypeId: z.string({ error: "Le type d'activité est requis." }),
-  departmentId: z.string({ error: "Le département est requis." }),
-  teamId: z.string().optional(),
-  statusId: z.string({ error: "Le statut est requis." }),
   eventTimestamp: z.iso.datetime({
     error: "Format de date invalide. Utilisez ISO 8601.",
   }),
-  entityId: z.string().optional(),
   timezoneOffset: z.string().optional(),
   sessionId: z.string().optional(),
   deviceId: z.string().optional(),
@@ -262,31 +258,91 @@ export const captureRouter = createTRPCRouter({
 
   submitAttendanceCheckIn: protectedProcedure
     .input(tier2WorkforceBaseInputSchema)
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
-        {
-          prisma: ctx.prisma,
-          organizationId: ctx.organizationId,
-          userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
-          teamId: ctx.teamId ?? null,
-        },
-        {
-          ...input,
-          eventHandle: "attendance_checked_in",
-          sourceModuleHandle: "attendance_workforce_tracking",
-          entityType: "workforce",
-        },
-      ),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const [defaultActivityType, defaultStatus] = await Promise.all([
+        ctx.prisma.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        }),
+        ctx.prisma.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!defaultActivityType || !defaultStatus) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Configuration des references d'evenement introuvable.",
+        });
+      }
+
+      try {
+        return await ingestEvent(
+          {
+            prisma: ctx.prisma,
+            organizationId: ctx.organizationId,
+            userId: ctx.userId,
+            departmentId: ctx.departmentId ?? null,
+            teamId: ctx.teamId ?? null,
+          },
+          {
+            ...input,
+            activityTypeId: defaultActivityType.id,
+            statusId: defaultStatus.id,
+            departmentId: ctx.departmentId,
+            teamId: ctx.teamId ?? undefined,
+            eventHandle: "attendance_checked_in",
+            sourceModuleHandle: "attendance_workforce_tracking",
+            entityType: "workforce",
+          },
+        );
+      } catch (error) {
+        // Temporary debug — remove after fixing.
+        console.error("ATTENDANCE CHECK-IN ERROR:", error);
+        throw error;
+      }
+    }),
   submitAttendanceCheckOut: protectedProcedure
     .input(
       tier2WorkforceBaseInputSchema.extend({
         payload: attendanceCheckedOutPayloadSchema,
       }),
     )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const [defaultActivityType, defaultStatus] = await Promise.all([
+        ctx.prisma.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        }),
+        ctx.prisma.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!defaultActivityType || !defaultStatus) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Configuration des references d'evenement introuvable.",
+        });
+      }
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
@@ -296,12 +352,16 @@ export const captureRouter = createTRPCRouter({
         },
         {
           ...input,
+          activityTypeId: defaultActivityType.id,
+          statusId: defaultStatus.id,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           eventHandle: "attendance_checked_out",
           sourceModuleHandle: "attendance_workforce_tracking",
           entityType: "workforce",
         },
-      ),
-    ),
+      );
+    }),
 
   submitIncidentReported: protectedProcedure
     .input(tier2BaseInputSchema)
