@@ -7,11 +7,11 @@ import {
   departmentScopedProcedure,
 } from "@/server/trpc/init";
 import { createOpportunitySchema, updateOpportunitySchema } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const oppSortFieldEnum = z.enum(["createdAt", "estimatedValue"]);
 const oppSortSchema = z.object({
-  sortBy: oppSortFieldEnum.default("createdAt"),
+  sortField: oppSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
@@ -231,14 +231,14 @@ export const opportunityRouter = createTRPCRouter({
     }),
 
   listMyOpps: protectedProcedure
-    .input(offsetPaginationSchema.merge(oppSortSchema))
+    .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = { organizationId: ctx.organizationId, accountManagerId: ctx.userId };
       const [items, totalCount] = await Promise.all([
         ctx.prisma.opportunity.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {
@@ -254,7 +254,7 @@ export const opportunityRouter = createTRPCRouter({
     }),
 
   listTeamOpps: teamScopedProcedure
-    .input(offsetPaginationSchema.merge(oppSortSchema))
+    .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.teamId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucune equipe associee a votre compte." });
@@ -273,7 +273,7 @@ export const opportunityRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.opportunity.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {
@@ -289,7 +289,7 @@ export const opportunityRouter = createTRPCRouter({
     }),
 
   listDeptOpps: departmentScopedProcedure
-    .input(offsetPaginationSchema.merge(oppSortSchema))
+    .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.departmentId) {
         throw new TRPCError({
@@ -303,7 +303,7 @@ export const opportunityRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.opportunity.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {

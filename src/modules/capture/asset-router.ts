@@ -6,11 +6,11 @@ import {
   managerScopedProcedure,
 } from "@/server/trpc/init";
 import { createAssetSchema, updateAssetSchema, deactivateAssetSchema } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const assetSortFieldEnum = z.enum(["name", "createdAt"]);
 const assetSortSchema = z.object({
-  sortBy: assetSortFieldEnum.default("createdAt"),
+  sortField: assetSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
@@ -90,7 +90,7 @@ export const assetRouter = createTRPCRouter({
     }),
 
   listAssets: protectedProcedure
-    .input(offsetPaginationSchema.merge(assetSortSchema))
+    .input(offsetPaginationInputSchema.merge(assetSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = { organizationId: ctx.organizationId, isActive: true };
@@ -98,7 +98,7 @@ export const assetRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.asset.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {

@@ -7,11 +7,11 @@ import {
   departmentScopedProcedure,
 } from "@/server/trpc/init";
 import { createTaskSchema, updateTaskSchema } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const taskSortFieldEnum = z.enum(["createdAt", "dueDate", "status"]);
 const taskSortSchema = z.object({
-  sortBy: taskSortFieldEnum.default("createdAt"),
+  sortField: taskSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
@@ -186,14 +186,14 @@ export const taskRouter = createTRPCRouter({
     }),
 
   listMyTasks: protectedProcedure
-    .input(offsetPaginationSchema.merge(taskSortSchema))
+    .input(offsetPaginationInputSchema.merge(taskSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = { organizationId: ctx.organizationId, assignedUserId: ctx.userId };
       const [items, totalCount] = await Promise.all([
         ctx.prisma.task.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {
@@ -208,7 +208,7 @@ export const taskRouter = createTRPCRouter({
     }),
 
   listTeamTasks: teamScopedProcedure
-    .input(offsetPaginationSchema.merge(taskSortSchema))
+    .input(offsetPaginationInputSchema.merge(taskSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.teamId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucune équipe associée à votre compte." });
@@ -219,7 +219,7 @@ export const taskRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.task.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {
@@ -234,7 +234,7 @@ export const taskRouter = createTRPCRouter({
     }),
 
   listDepartmentTasks: departmentScopedProcedure
-    .input(offsetPaginationSchema.merge(taskSortSchema))
+    .input(offsetPaginationInputSchema.merge(taskSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.departmentId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
@@ -245,7 +245,7 @@ export const taskRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.task.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {

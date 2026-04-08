@@ -6,11 +6,11 @@ import {
   managerScopedProcedure,
 } from "@/server/trpc/init";
 import { createSiteSchema, updateSiteSchema, deactivateSiteSchema } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const siteSortFieldEnum = z.enum(["name", "createdAt"]);
 const siteSortSchema = z.object({
-  sortBy: siteSortFieldEnum.default("createdAt"),
+  sortField: siteSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
   isActiveOnly: z.boolean().default(true),
 });
@@ -95,7 +95,7 @@ export const siteRouter = createTRPCRouter({
     }),
 
   listSites: protectedProcedure
-    .input(offsetPaginationSchema.merge(siteSortSchema))
+    .input(offsetPaginationInputSchema.merge(siteSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = {
@@ -106,7 +106,7 @@ export const siteRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.site.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {

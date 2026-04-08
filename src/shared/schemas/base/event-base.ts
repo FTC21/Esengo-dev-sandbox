@@ -172,15 +172,6 @@ export const eventPersistenceSchema = eventInputSchema.extend({
 
 export type EventPersistence = z.infer<typeof eventPersistenceSchema>;
 
-export const dateRangeSchema = z
-  .object({
-    dateFrom: z.iso.date({ error: "Date de début invalide." }),
-    dateTo: z.iso.date({ error: "Date de fin invalide." }),
-  })
-  .refine((data) => data.dateFrom <= data.dateTo, {
-    message: "La date de début doit précéder la date de fin.",
-  });
-
 export interface EventSchemaResolution {
   surface: "payload" | "root";
   schema: z.ZodType;

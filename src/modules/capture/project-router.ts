@@ -2,11 +2,11 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, protectedProcedure } from "@/server/trpc/init";
 import { createProjectSchema, updateProjectSchema } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const projectSortFieldEnum = z.enum(["name", "createdAt", "status"]);
 const projectSortSchema = z.object({
-  sortBy: projectSortFieldEnum.default("createdAt"),
+  sortField: projectSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
@@ -90,7 +90,7 @@ export const projectRouter = createTRPCRouter({
     }),
 
   listProjects: protectedProcedure
-    .input(offsetPaginationSchema.merge(projectSortSchema))
+    .input(offsetPaginationInputSchema.merge(projectSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = { organizationId: ctx.organizationId, NOT: { status: "cancelled" } };
@@ -98,7 +98,7 @@ export const projectRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.project.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {

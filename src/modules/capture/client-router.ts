@@ -10,11 +10,11 @@ import {
   updateClientSchema,
   deactivateClientSchema,
 } from "@/shared/schemas";
-import { offsetPaginationSchema } from "@/shared/schemas/base/pagination";
+import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const clientSortFieldEnum = z.enum(["name", "createdAt"]);
 const clientSortSchema = z.object({
-  sortBy: clientSortFieldEnum.default("createdAt"),
+  sortField: clientSortFieldEnum.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
   isActiveOnly: z.boolean().default(true),
 });
@@ -99,7 +99,7 @@ export const clientRouter = createTRPCRouter({
     }),
 
   listClients: protectedProcedure
-    .input(offsetPaginationSchema.merge(clientSortSchema))
+    .input(offsetPaginationInputSchema.merge(clientSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
       const where = {
@@ -110,7 +110,7 @@ export const clientRouter = createTRPCRouter({
       const [items, totalCount] = await Promise.all([
         ctx.prisma.client.findMany({
           where,
-          orderBy: [{ [input.sortBy]: input.sortOrder }, { id: input.sortOrder }],
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
           skip,
           take: input.pageSize,
           include: {
