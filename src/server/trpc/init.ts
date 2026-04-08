@@ -1,5 +1,6 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { ZodError } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
 
@@ -26,6 +27,15 @@ export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;
 // Initialize tRPC
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      message:
+        error.code === "BAD_REQUEST" && error.cause instanceof ZodError
+          ? error.cause.issues.map((e) => e.message).join(". ")
+          : shape.message,
+    };
+  },
 });
 
 // Public procedure — no auth required (e.g., health check)

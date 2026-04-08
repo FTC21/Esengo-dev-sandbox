@@ -76,7 +76,7 @@ export const eventHandleEnum = z.enum([
   "validation_failed",
   "validation_passed",
   "data_corrected",
-]);
+], { error: () => "Type d'événement non reconnu." });
 
 export const sourceModuleHandleEnum = z.enum([
   "operational_task_execution",
@@ -88,7 +88,7 @@ export const sourceModuleHandleEnum = z.enum([
   "resource_asset_usage_tracking",
   "workflow_state_transition",
   "data_quality_monitoring",
-]);
+], { error: () => "Module source non reconnu." });
 
 export const entityTypeEnum = z.enum([
   "task",
@@ -97,7 +97,7 @@ export const entityTypeEnum = z.enum([
   "opportunity",
   "workforce",
   "governance",
-]);
+], { error: () => "Type d'entité non reconnu." });
 
 export const recordStatusEnum = z.enum([
   "active",
@@ -105,7 +105,7 @@ export const recordStatusEnum = z.enum([
   "cancelled",
   "logically_deleted",
   "quarantined",
-]);
+], { error: () => "Statut d'enregistrement non reconnu." });
 
 export const sourceAppEnum = z.enum([
   "web_portal",
@@ -115,7 +115,7 @@ export const sourceAppEnum = z.enum([
   "bulk_import",
   "internal_system",
   "system_automation",
-]);
+], { error: () => "Application source non reconnue." });
 
 export const baseIngestionSchema = z.object({
   sessionId: z.string().max(255).optional(),
@@ -160,6 +160,20 @@ export const eventInputSchema = z
   .merge(baseIngestionSchema);
 
 export type EventInput = z.infer<typeof eventInputSchema>;
+
+// ═══ STAGE 3: PERSISTENCE-READY (used internally by ingestion pipeline) ═══
+export const eventPersistenceSchema = eventInputSchema.extend({
+  id: z.string().uuid(),
+  organizationId: z.string(),
+  userId: z.string(),
+  createdByUserId: z.string().optional(),
+  eventDate: z.date(),
+  recordStatus: recordStatusEnum,
+  sourceApp: sourceAppEnum,
+  createdAt: z.date(),
+});
+
+export type EventPersistence = z.infer<typeof eventPersistenceSchema>;
 
 export const dateRangeSchema = z
   .object({
