@@ -6,10 +6,16 @@ export const createTaskSchema = z.object({
     .min(3, { message: "Le titre doit contenir au moins 3 caractères." })
     .max(200, { message: "Le titre ne peut pas dépasser 200 caractères." }),
   description: z.string().max(2000, "La description ne peut pas dépasser 2000 caractères.").optional(),
-  category: z.string({ error: "La catégorie est requise." }),
+  category: z
+    .string({ error: "La catégorie est requise." })
+    .min(1, { message: "La catégorie est requise." }),
   teamId: z.string().optional(),
-  assignedUserId: z.string({ error: "L'utilisateur assigné est requis." }),
-  priorityId: z.string({ error: "La priorité est requise." }),
+  assignedUserId: z
+    .string({ error: "L'utilisateur assigné est requis." })
+    .min(1, { message: "L'utilisateur assigné est requis." }),
+  priorityId: z
+    .string({ error: "La priorité est requise." })
+    .min(1, { message: "La priorité est requise." }),
   workflowTemplateId: z.string().optional(),
   dueDate: z.iso.date({ error: "Date d'échéance invalide." }),
   estimatedMinutes: z.number().int().positive("La durée estimée doit être positive.").optional(),

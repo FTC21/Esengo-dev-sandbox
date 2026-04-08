@@ -91,7 +91,14 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
 
   const onSubmit = (values: CreateTaskInput) => {
     setFeedback(null);
-    createTask.mutate(values);
+    createTask.mutate({
+      ...values,
+      // Convert empty strings to undefined for optional fields.
+      description: values.description || undefined,
+      teamId: values.teamId || undefined,
+      estimatedMinutes: values.estimatedMinutes || undefined,
+      workflowTemplateId: values.workflowTemplateId || undefined,
+    });
   };
 
   const isSubmitting = createTask.isPending;
@@ -211,6 +218,10 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
             <Controller
               control={form.control}
               name="category"
+              rules={{
+                validate: (value) =>
+                  (value && value.trim().length > 0) || "La catégorie est requise.",
+              }}
               render={({ field }) => (
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <SelectTrigger className="h-12 w-full">
