@@ -95,6 +95,16 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
   };
 
   const isSubmitting = createTask.isPending;
+  const selectedAssignedUserName =
+    (usersQuery.data ?? []).find((user) => user.id === form.watch("assignedUserId"))?.name;
+  const selectedPriorityLabel =
+    (prioritiesQuery.data ?? []).find((priority) => priority.id === form.watch("priorityId"))
+      ?.labelFr;
+  const selectedCategoryLabel =
+    (categoriesQuery.data ?? []).find((category) => category.handle === form.watch("category"))
+      ?.labelFr;
+  const selectedTeamName =
+    (teamsQuery.data ?? []).find((team) => team.id === form.watch("teamId"))?.name;
 
   return (
     <Card>
@@ -148,9 +158,11 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               control={form.control}
               name="assignedUserId"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-12 w-full">
-                    <SelectValue placeholder="Sélectionner un utilisateur" />
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger className="h-12 w-full">
+                    <SelectValue placeholder="Sélectionner un utilisateur">
+                      {selectedAssignedUserName}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(usersQuery.data ?? []).map((user) => (
@@ -173,9 +185,11 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               control={form.control}
               name="priorityId"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-12 w-full">
-                    <SelectValue placeholder="Sélectionner une priorité" />
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger className="h-12 w-full">
+                    <SelectValue placeholder="Sélectionner une priorité">
+                      {selectedPriorityLabel}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(prioritiesQuery.data ?? []).map((priority) => (
@@ -198,9 +212,11 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               control={form.control}
               name="category"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-12 w-full">
-                    <SelectValue placeholder="Sélectionner une catégorie" />
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger className="h-12 w-full">
+                    <SelectValue placeholder="Sélectionner une catégorie">
+                      {selectedCategoryLabel}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(categoriesQuery.data ?? []).map((category) => (
@@ -231,16 +247,12 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               render={({ field }) => (
                 <Popover>
                   <PopoverTrigger className="w-full">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-12 w-full justify-between text-left font-normal"
-                    >
+                    <div className="flex h-12 w-full items-center justify-start rounded-md border border-input bg-background px-3 text-left text-sm font-normal ring-offset-background hover:bg-accent hover:text-accent-foreground">
                       {field.value
                         ? new Date(`${field.value}T00:00:00`).toLocaleDateString("fr-FR")
                         : "Sélectionner une date"}
-                      <CalendarIcon className="h-4 w-4 opacity-70" />
-                    </Button>
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-70" />
+                    </div>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-2">
                     <Calendar
@@ -291,13 +303,15 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               name="teamId"
               render={({ field }) => (
                 <Select
-                  value={field.value}
+                  value={field.value ?? ""}
                   onValueChange={(value) => {
                     field.onChange(value === "__none__" ? "" : value);
                   }}
                 >
                   <SelectTrigger className="h-12 w-full">
-                    <SelectValue placeholder="Sélectionner une équipe" />
+                    <SelectValue placeholder="Sélectionner une équipe">
+                      {selectedTeamName}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">Aucune équipe</SelectItem>

@@ -15,7 +15,7 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
-  listPriorities: protectedProcedure.query(async () =>
+  listPriorities: protectedProcedure.query(async ({ ctx }) =>
     ctx.prisma.refPriority.findMany({
       where: {
         isActive: true,
@@ -43,12 +43,12 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
-  listActivityCategories: protectedProcedure.query(async () =>
-    ctx.prisma.refActivityType.findMany({
+  listActivityCategories: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.activityCategory.findMany({
       where: {
         isActive: true,
       },
-      orderBy: [{ sortOrder: "asc" }, { labelFr: "asc" }],
+      orderBy: [{ labelFr: "asc" }, { id: "asc" }],
       select: {
         id: true,
         labelFr: true,
