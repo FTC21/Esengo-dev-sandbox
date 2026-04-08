@@ -95,7 +95,7 @@ export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) 
   if (!ctx.permissions.includes("perm_view_team_records")) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Accès équipe requis.",
+      message: "Accès aux données d'équipe requis.",
     });
   }
   return next({ ctx });
@@ -111,7 +111,7 @@ export const departmentScopedProcedure = protectedProcedure.use(
     if (!ctx.permissions.includes("perm_view_department_records")) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Accès département requis.",
+        message: "Accès aux données de département requis.",
       });
     }
     return next({ ctx });
@@ -128,7 +128,7 @@ export const enterpriseScopedProcedure = protectedProcedure.use(
     if (!ctx.permissions.includes("perm_view_enterprise_records")) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Accès entreprise requis.",
+        message: "Accès aux données d'entreprise requis.",
       });
     }
     return next({ ctx });
@@ -144,7 +144,7 @@ export const managerScopedProcedure = protectedProcedure.use(
     if (!ctx.permissions.includes("perm_approve_workflow_action")) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Droits responsable requis.",
+        message: "Droits de responsable requis.",
       });
     }
     return next({ ctx });
@@ -159,7 +159,7 @@ export const adminScopedProcedure = protectedProcedure.use(async ({ ctx, next })
   if (!ctx.permissions.includes("perm_manage_users")) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Droits admin requis.",
+      message: "Droits d'administrateur requis.",
     });
   }
   return next({ ctx });
