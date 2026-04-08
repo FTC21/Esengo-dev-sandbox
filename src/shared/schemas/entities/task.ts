@@ -7,7 +7,6 @@ export const createTaskSchema = z.object({
     .max(200, { message: "Le titre ne peut pas dépasser 200 caractères." }),
   description: z.string().max(2000, "La description ne peut pas dépasser 2000 caractères.").optional(),
   category: z.string({ error: "La catégorie est requise." }),
-  departmentId: z.string({ error: "Le département est requis." }),
   teamId: z.string().optional(),
   assignedUserId: z.string({ error: "L'utilisateur assigné est requis." }),
   priorityId: z.string({ error: "La priorité est requise." }),

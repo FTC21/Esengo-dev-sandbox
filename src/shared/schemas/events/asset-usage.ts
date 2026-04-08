@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { eventInputSchema } from "@/shared/schemas/base/event-base";
 
 // Tier 1 flattening: T12 fields remain at root level.
 export const assetUsageRecordedPayloadSchema = z
@@ -13,3 +14,7 @@ export const assetUsageRecordedPayloadSchema = z
   })
   .merge(baseIngestionSchema);
 export type AssetUsageRecordedPayload = z.infer<typeof assetUsageRecordedPayloadSchema>;
+
+export const submitAssetUsageSchema = eventInputSchema.extend(
+  assetUsageRecordedPayloadSchema.shape,
+);

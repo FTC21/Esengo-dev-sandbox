@@ -19,8 +19,12 @@ export const taskRouter = createTRPCRouter({
   createTask: protectedProcedure
     .input(createTaskSchema)
     .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
+      }
+
       const department = await ctx.prisma.department.findFirst({
-        where: { id: input.departmentId, organizationId: ctx.organizationId },
+        where: { id: ctx.departmentId, organizationId: ctx.organizationId },
         select: { id: true },
       });
       if (!department) throw new TRPCError({ code: "NOT_FOUND", message: "Département introuvable." });
@@ -65,7 +69,7 @@ export const taskRouter = createTRPCRouter({
           title: input.title,
           description: input.description,
           category: input.category,
-          departmentId: input.departmentId,
+          departmentId: ctx.departmentId,
           teamId: input.teamId ?? null,
           assignedUserId: input.assignedUserId,
           priorityId: input.priorityId,
@@ -96,7 +100,7 @@ export const taskRouter = createTRPCRouter({
       const isSelf = existing.assignedUserId === ctx.userId || existing.createdByUserId === ctx.userId;
       const isTeam = ctx.permissions.includes("perm_view_team_records") && existing.teamId === ctx.teamId;
       const isDept = ctx.permissions.includes("perm_view_department_records") && existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_submitted_data");
+      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Vous n'avez pas les droits pour modifier cette tâche." });
       }

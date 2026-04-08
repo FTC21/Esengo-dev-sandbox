@@ -89,7 +89,7 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
 
 // ── teamScopedProcedure ──
 // Requires: perm_view_team_records
-// Used by: listTeamTasks, listTeamIncidents, listTeamLeads, listTeamOpps
+// Used by: listTeamTasks, listTeamIncidents, listTeamLeads, listTeamOpportunities
 // Typical first role: role_supervisor
 export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   if (!ctx.permissions.includes("perm_view_team_records")) {
@@ -103,7 +103,7 @@ export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) 
 
 // ── departmentScopedProcedure ──
 // Requires: perm_view_department_records
-// Used by: listDepartmentTasks, listDeptIncidents, listDeptLeads, listDeptOpps
+// Used by: listDepartmentTasks, listDepartmentIncidents, listDepartmentLeads, listDepartmentOpportunities
 // Typical first role: role_department_head
 // SCOPE INCLUSIVITY: Includes all teams in the department
 export const departmentScopedProcedure = protectedProcedure.use(

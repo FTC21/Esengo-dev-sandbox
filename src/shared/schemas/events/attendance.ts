@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { eventInputSchema } from "@/shared/schemas/base/event-base";
 
 export const attendanceCheckedInPayloadSchema = z
   .object({
@@ -21,3 +22,8 @@ export const attendanceCheckedOutPayloadSchema = z
   })
   .merge(baseIngestionSchema);
 export type AttendanceCheckedOutPayload = z.infer<typeof attendanceCheckedOutPayloadSchema>;
+
+export const submitAttendanceCheckedInSchema = eventInputSchema;
+export const submitAttendanceCheckedOutSchema = eventInputSchema.extend({
+  payload: attendanceCheckedOutPayloadSchema,
+});

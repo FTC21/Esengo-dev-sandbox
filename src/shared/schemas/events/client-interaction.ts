@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { eventInputSchema } from "@/shared/schemas/base/event-base";
 
 // Tier 1 flattening: T12 fields remain at root level.
 export const clientInteractionLoggedPayloadSchema = z
   .object({
     clientId: z.uuid({ error: "L'identifiant du client est requis." }),
-    interactionType: z.enum(["call", "meeting", "visit", "email", "whatsapp"], {
-      error: "Le type d'interaction est invalide.",
+    interactionType: z.enum(["call", "meeting", "visit", "whatsapp", "email", "sms"], {
+      error: () => "Type d'interaction invalide.",
     }),
     interactionSubject: z.string().max(200, "Le sujet ne peut pas dépasser 200 caractères.").optional(),
     interactionNotes: z.string().max(2000, "Les notes ne peuvent pas dépasser 2000 caractères.").optional(),
@@ -17,3 +18,7 @@ export const clientInteractionLoggedPayloadSchema = z
   })
   .merge(baseIngestionSchema);
 export type ClientInteractionLoggedPayload = z.infer<typeof clientInteractionLoggedPayloadSchema>;
+
+export const submitClientInteractionSchema = eventInputSchema.extend(
+  clientInteractionLoggedPayloadSchema.shape,
+);

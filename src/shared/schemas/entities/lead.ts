@@ -1,10 +1,12 @@
 import { z } from "zod";
 
 export const createLeadSchema = z.object({
-  departmentId: z.string({ error: "Le département est requis." }),
   clientId: z.string().optional(),
   sourceChannel: z.string({ error: "Le canal de source est requis." }),
-  estimatedDealValue: z.number().nonnegative().optional(),
+  estimatedDealValue: z
+    .number()
+    .positive({ message: "La valeur estimée doit être positive." })
+    .optional(),
   probability: z.number().min(0).max(100).optional(),
   notes: z.string().max(2000, "Les notes ne peuvent pas dépasser 2000 caractères.").optional(),
 });
@@ -15,7 +17,10 @@ export const updateLeadSchema = z.object({
   departmentId: z.string().optional(),
   clientId: z.string().optional(),
   sourceChannel: z.string().optional(),
-  estimatedDealValue: z.number().nonnegative().optional(),
+  estimatedDealValue: z
+    .number()
+    .positive({ message: "La valeur estimée doit être positive." })
+    .optional(),
   probability: z.number().min(0).max(100).optional(),
   notes: z.string().max(2000, "Les notes ne peuvent pas dépasser 2000 caractères.").optional(),
   status: z.string().optional(),

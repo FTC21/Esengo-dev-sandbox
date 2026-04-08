@@ -29,12 +29,16 @@ export const opportunityRouter = createTRPCRouter({
   createOpportunity: protectedProcedure
     .input(createOpportunitySchema)
     .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
+      }
+
       validateXofInteger(input.estimatedValue, "La valeur estimee");
       validateXofInteger(input.proposalValue, "La valeur de proposition");
       validateXofInteger(input.finalDealValue, "La valeur finale");
 
       const department = await ctx.prisma.department.findFirst({
-        where: { id: input.departmentId, organizationId: ctx.organizationId },
+        where: { id: ctx.departmentId, organizationId: ctx.organizationId },
         select: { id: true },
       });
       if (!department) {
@@ -50,7 +54,7 @@ export const opportunityRouter = createTRPCRouter({
       }
 
       const accountManager = await ctx.prisma.user.findFirst({
-        where: { id: input.accountManagerId, organizationId: ctx.organizationId },
+        where: { id: ctx.userId, organizationId: ctx.organizationId },
         select: { id: true },
       });
       if (!accountManager) {
@@ -79,9 +83,9 @@ export const opportunityRouter = createTRPCRouter({
         data: {
           organizationId: ctx.organizationId,
           status: "evaluation",
-          departmentId: input.departmentId,
+          departmentId: ctx.departmentId,
           leadId: input.leadId,
-          accountManagerId: input.accountManagerId,
+          accountManagerId: ctx.userId,
           clientId: input.clientId ?? null,
           currencyId: input.currencyId,
           estimatedValue: input.estimatedValue,
@@ -124,7 +128,7 @@ export const opportunityRouter = createTRPCRouter({
       const isDept =
         ctx.permissions.includes("perm_view_department_records") &&
         existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_submitted_data");
+      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -230,7 +234,7 @@ export const opportunityRouter = createTRPCRouter({
       return opportunity;
     }),
 
-  listMyOpps: protectedProcedure
+  listMyOpportunities: protectedProcedure
     .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       const skip = (input.page - 1) * input.pageSize;
@@ -253,7 +257,7 @@ export const opportunityRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  listTeamOpps: teamScopedProcedure
+  listTeamOpportunities: teamScopedProcedure
     .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.teamId) {
@@ -288,7 +292,7 @@ export const opportunityRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  listDeptOpps: departmentScopedProcedure
+  listDepartmentOpportunities: departmentScopedProcedure
     .input(offsetPaginationInputSchema.merge(oppSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.departmentId) {

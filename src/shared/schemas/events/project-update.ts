@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { eventInputSchema } from "@/shared/schemas/base/event-base";
 
 // Tier 1 flattening: T12 fields remain at root level.
 export const projectUpdateSubmittedPayloadSchema = z
@@ -15,3 +16,7 @@ export const projectUpdateSubmittedPayloadSchema = z
   })
   .merge(baseIngestionSchema);
 export type ProjectUpdateSubmittedPayload = z.infer<typeof projectUpdateSubmittedPayloadSchema>;
+
+export const submitProjectUpdateSchema = eventInputSchema.extend(
+  projectUpdateSubmittedPayloadSchema.shape,
+);

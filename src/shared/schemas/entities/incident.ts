@@ -1,11 +1,15 @@
 import { z } from "zod";
 
 export const createIncidentSchema = z.object({
-  departmentId: z.string({ error: "Le département est requis." }),
   teamId: z.string().optional(),
-  severityLevel: z.string({ error: "Le niveau de sévérité est requis." }),
+  severityLevel: z.enum(["low", "medium", "high", "critical"], {
+    error: () => "Niveau de gravité invalide.",
+  }),
   category: z.string({ error: "La catégorie est requise." }),
-  description: z.string().min(1, "La description est requise."),
+  description: z
+    .string()
+    .min(10, { message: "La description doit contenir au moins 10 caractères." })
+    .max(2000, { message: "La description ne peut pas dépasser 2000 caractères." }),
 });
 export type CreateIncidentInput = z.infer<typeof createIncidentSchema>;
 
@@ -13,7 +17,7 @@ export const updateIncidentSchema = z.object({
   id: z.string({ error: "L'identifiant est requis." }),
   departmentId: z.string().optional(),
   teamId: z.string().optional(),
-  severityLevel: z.string().optional(),
+  severityLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
   category: z.string().optional(),
   description: z.string().optional(),
   status: z.string().optional(),

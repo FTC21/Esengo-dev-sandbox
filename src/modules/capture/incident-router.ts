@@ -19,8 +19,12 @@ export const incidentRouter = createTRPCRouter({
   createIncident: protectedProcedure
     .input(createIncidentSchema)
     .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Aucun département associé à votre compte." });
+      }
+
       const department = await ctx.prisma.department.findFirst({
-        where: { id: input.departmentId, organizationId: ctx.organizationId },
+        where: { id: ctx.departmentId, organizationId: ctx.organizationId },
         select: { id: true },
       });
       if (!department) {
@@ -42,7 +46,7 @@ export const incidentRouter = createTRPCRouter({
           organizationId: ctx.organizationId,
           reportedByUserId: ctx.userId,
           status: "reported",
-          departmentId: input.departmentId,
+          departmentId: ctx.departmentId,
           teamId: input.teamId ?? null,
           severityLevel: input.severityLevel,
           category: input.category,
@@ -70,7 +74,7 @@ export const incidentRouter = createTRPCRouter({
       const isDept =
         ctx.permissions.includes("perm_view_department_records") &&
         existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_submitted_data");
+      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -177,7 +181,7 @@ export const incidentRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  listDeptIncidents: departmentScopedProcedure
+  listDepartmentIncidents: departmentScopedProcedure
     .input(offsetPaginationInputSchema.merge(incidentSortSchema))
     .query(async ({ ctx, input }) => {
       if (!ctx.departmentId) {

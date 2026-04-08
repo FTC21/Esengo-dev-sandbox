@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { baseIngestionSchema } from "@/shared/schemas/base/event-base";
+import { eventInputSchema } from "@/shared/schemas/base/event-base";
 
 // WB3 §3.2: no T12 payload for task_created (base only in Phase 2)
 export const taskCreatedPayloadSchema = z.object({}).merge(baseIngestionSchema);
@@ -90,3 +91,39 @@ export const taskReopenedPayloadSchema = z
   })
   .merge(baseIngestionSchema);
 export type TaskReopenedPayload = z.infer<typeof taskReopenedPayloadSchema>;
+
+export const submitTaskCreatedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+});
+
+export const submitTaskStartedSchema = submitTaskCreatedSchema;
+
+export const submitTaskPausedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskPausedPayloadSchema,
+});
+
+export const submitTaskResumedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskResumedPayloadSchema,
+});
+
+export const submitTaskBlockedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskBlockedPayloadSchema,
+});
+
+export const submitTaskUpdatedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskUpdatedPayloadSchema,
+});
+
+export const submitTaskCompletedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskCompletedPayloadSchema,
+});
+
+export const submitTaskReopenedSchema = eventInputSchema.extend({
+  entityId: z.string({ error: "L'identifiant de tâche est requis." }),
+  payload: taskReopenedPayloadSchema,
+});

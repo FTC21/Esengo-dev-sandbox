@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 export const createOpportunitySchema = z.object({
-  departmentId: z.string({ error: "Le département est requis." }),
   leadId: z.string({ error: "Le lead est requis." }),
-  accountManagerId: z.string({ error: "Le responsable commercial est requis." }),
   clientId: z.string().optional(),
   currencyId: z.string({ error: "La devise est requise." }),
   estimatedValue: z.number().int().nonnegative().optional(),
