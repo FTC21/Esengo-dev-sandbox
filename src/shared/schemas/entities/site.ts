@@ -5,7 +5,7 @@ export const createSiteSchema = z.object({
   name: z.string().min(1, "Le nom du site est requis."),
   address: z.string().optional(),
   neighborhood: z.string().optional(),
-  details: z.string().max(2000, "Les détails ne peuvent pas dépasser 2000 caractères.").optional(),
+  details: z.string().max(5000, "Les détails ne peuvent pas dépasser 5000 caractères.").optional(),
 });
 export type CreateSiteInput = z.infer<typeof createSiteSchema>;
 
@@ -15,7 +15,7 @@ export const updateSiteSchema = z.object({
   name: z.string().min(1, "Le nom du site est requis.").optional(),
   address: z.string().optional(),
   neighborhood: z.string().optional(),
-  details: z.string().max(2000, "Les détails ne peuvent pas dépasser 2000 caractères.").optional(),
+  details: z.string().max(5000, "Les détails ne peuvent pas dépasser 5000 caractères.").optional(),
 });
 export type UpdateSiteInput = z.infer<typeof updateSiteSchema>;
 

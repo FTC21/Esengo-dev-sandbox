@@ -138,4 +138,28 @@ export const lookupRouter = createTRPCRouter({
       },
     }),
   ),
+
+  listClientTypes: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.refClientType.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { labelFr: "asc" }],
+      select: {
+        id: true,
+        labelFr: true,
+        handle: true,
+      },
+    }),
+  ),
+
+  listSiteTypes: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.refSiteType.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { labelFr: "asc" }],
+      select: {
+        id: true,
+        labelFr: true,
+        handle: true,
+      },
+    }),
+  ),
 });
