@@ -43,6 +43,20 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
+  listClients: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.client.findMany({
+      where: {
+        organizationId: ctx.organizationId,
+        isActive: true,
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+  ),
+
   listActivityCategories: protectedProcedure.query(async ({ ctx }) =>
     ctx.prisma.activityCategory.findMany({
       where: {

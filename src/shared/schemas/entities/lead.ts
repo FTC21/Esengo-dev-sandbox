@@ -2,7 +2,9 @@ import { z } from "zod";
 
 export const createLeadSchema = z.object({
   clientId: z.string().optional(),
-  sourceChannel: z.string({ error: "Le canal de source est requis." }),
+  sourceChannel: z
+    .string({ error: "Le canal de source est requis." })
+    .min(1, { message: "Le canal de source est requis." }),
   estimatedDealValue: z
     .number()
     .positive({ message: "La valeur estimée doit être positive." })
