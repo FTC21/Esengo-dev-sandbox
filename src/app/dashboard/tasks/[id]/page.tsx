@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { TaskModificationForm } from "@/components/forms/task-modification-form";
+import { TaskReopenForm } from "@/components/forms/task-reopen-form";
 import { TaskExecutionForm } from "@/components/forms/task-execution-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,10 +29,26 @@ function formatDate(value: Date | string): string {
   });
 }
 
+const categoryLabelFallbackMap: Record<string, string> = {
+  payment_follow_up: "Suivi de paiement",
+};
+
+function formatCategoryLabel(value: string): string {
+  if (categoryLabelFallbackMap[value]) {
+    return categoryLabelFallbackMap[value];
+  }
+
+  return value
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 export default function TaskDetailPage() {
   const params = useParams<{ id: string }>();
   const taskId = params.id;
   const utils = api.useUtils();
+  const [isModifyOpen, setIsModifyOpen] = useState(false);
+  const [isReopenOpen, setIsReopenOpen] = useState(false);
 
   const taskQuery = api.task.getTask.useQuery(
     { id: taskId },
@@ -37,6 +56,7 @@ export default function TaskDetailPage() {
       enabled: typeof taskId === "string" && taskId.length > 0,
     },
   );
+  const categoriesQuery = api.lookup.listActivityCategories.useQuery();
 
   if (taskQuery.isLoading) {
     return (
@@ -77,14 +97,24 @@ export default function TaskDetailPage() {
   }
 
   const task = taskQuery.data;
+  const categoryLabel =
+    categoriesQuery.data?.find((category) => category.handle === task.category)?.labelFr ??
+    formatCategoryLabel(task.category);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/dashboard/tasks" className="block w-full sm:w-auto">
-        <Button variant="outline" className="h-12 w-full sm:w-auto">
-          Retour aux taches
-        </Button>
-      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link href="/dashboard/tasks" className="block">
+          <Button variant="outline" className="h-12">
+            Retour aux taches
+          </Button>
+        </Link>
+        {task.status !== "completed" && task.status !== "cancelled" ? (
+          <Button variant="outline" className="h-12" onClick={() => setIsModifyOpen(true)}>
+            Modifier
+          </Button>
+        ) : null}
+      </div>
 
       <Card>
         <CardHeader className="space-y-3">
@@ -107,6 +137,9 @@ export default function TaskDetailPage() {
             <span className="font-medium">Priorite:</span> {task.priority?.labelFr ?? "-"}
           </p>
           <p>
+            <span className="font-medium">Categorie:</span> {categoryLabel}
+          </p>
+          <p>
             <span className="font-medium">Assigne a:</span> {task.assignedUser?.name ?? "-"}
           </p>
           <p>
@@ -127,9 +160,29 @@ export default function TaskDetailPage() {
         </CardContent>
       </Card>
 
+      {task.status === "completed" ? (
+        <Button variant="outline" className="h-12 w-full" onClick={() => setIsReopenOpen(true)}>
+          Réouvrir
+        </Button>
+      ) : null}
+
       <TaskExecutionForm
         taskId={task.id}
         taskStatus={task.status}
+        onSuccess={() => void utils.task.getTask.invalidate({ id: task.id })}
+      />
+
+      <TaskModificationForm
+        task={task}
+        open={isModifyOpen}
+        onOpenChange={setIsModifyOpen}
+        onSuccess={() => void utils.task.getTask.invalidate({ id: task.id })}
+      />
+
+      <TaskReopenForm
+        taskId={task.id}
+        open={isReopenOpen}
+        onOpenChange={setIsReopenOpen}
         onSuccess={() => void utils.task.getTask.invalidate({ id: task.id })}
       />
     </div>

@@ -31,6 +31,10 @@ type TaskCreationFormProps = {
   onCreated?: () => void;
 };
 
+const fallbackActivityCategories = [
+  { id: "fallback-payment-follow-up", handle: "payment_follow_up", labelFr: "Suivi de paiement" },
+];
+
 function toIsoDate(date: Date): string {
   return date.toISOString().split("T")[0] ?? "";
 }
@@ -106,13 +110,18 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
   const priorityId = useWatch({ control: form.control, name: "priorityId" });
   const category = useWatch({ control: form.control, name: "category" });
   const teamId = useWatch({ control: form.control, name: "teamId" });
+  const activityCategories = [
+    ...(categoriesQuery.data ?? []),
+    ...fallbackActivityCategories.filter(
+      (fallback) => !(categoriesQuery.data ?? []).some((existing) => existing.handle === fallback.handle),
+    ),
+  ];
   const selectedAssignedUserName =
     (usersQuery.data ?? []).find((user) => user.id === assignedUserId)?.name;
   const selectedPriorityLabel =
     (prioritiesQuery.data ?? []).find((priority) => priority.id === priorityId)?.labelFr;
   const selectedCategoryLabel =
-    (categoriesQuery.data ?? []).find((activityCategory) => activityCategory.handle === category)
-      ?.labelFr;
+    activityCategories.find((activityCategory) => activityCategory.handle === category)?.labelFr;
   const selectedTeamName = (teamsQuery.data ?? []).find((team) => team.id === teamId)?.name;
 
   return (
@@ -232,7 +241,7 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {(categoriesQuery.data ?? []).map((category) => (
+                    {activityCategories.map((category) => (
                       <SelectItem key={category.id} value={category.handle}>
                         {category.labelFr}
                       </SelectItem>
