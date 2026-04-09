@@ -97,6 +97,18 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
+  listCurrencies: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.refCurrency.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { labelFr: "asc" }],
+      select: {
+        id: true,
+        labelFr: true,
+        handle: true,
+      },
+    }),
+  ),
+
   listMyTasks: protectedProcedure.query(async ({ ctx }) =>
     ctx.prisma.task.findMany({
       where: {

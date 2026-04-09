@@ -28,7 +28,7 @@ import {
   opportunityClosedWonPayloadSchema,
   opportunityEvaluationStartedPayloadSchema,
   opportunityNegotiationStartedPayloadSchema,
-  opportunityProposalSubmittedPayloadSchema,
+  opportunityProposalPayloadSchema,
 } from "@/shared/schemas/events/opportunity";
 import { projectUpdateSubmittedPayloadSchema } from "@/shared/schemas/events/project-update";
 import {
@@ -95,7 +95,7 @@ const eventSchemaMap: Record<string, EventSchemaResolution | null> = {
   },
   opportunity_proposal_submitted: {
     surface: "payload",
-    schema: opportunityProposalSubmittedPayloadSchema,
+    schema: opportunityProposalPayloadSchema,
   },
   opportunity_negotiation_started: {
     surface: "payload",

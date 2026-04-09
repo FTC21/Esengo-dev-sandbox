@@ -1,7 +1,7 @@
 "use client";
 
+import { use } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { IncidentExecutionForm } from "@/components/forms/incident-execution-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,15 +55,14 @@ function formatCategoryLabel(value: string): string {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export default function IncidentDetailPage() {
-  const params = useParams<{ id: string }>();
-  const incidentId = params.id;
+export default function IncidentDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const utils = api.useUtils();
 
   const incidentQuery = api.incident.getIncident.useQuery(
-    { id: incidentId },
+    { id },
     {
-      enabled: typeof incidentId === "string" && incidentId.length > 0,
+      enabled: typeof id === "string" && id.length > 0,
     },
   );
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { TaskModificationForm } from "@/components/forms/task-modification-form";
 import { TaskReopenForm } from "@/components/forms/task-reopen-form";
 import { TaskExecutionForm } from "@/components/forms/task-execution-form";
@@ -43,17 +42,16 @@ function formatCategoryLabel(value: string): string {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export default function TaskDetailPage() {
-  const params = useParams<{ id: string }>();
-  const taskId = params.id;
+export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const utils = api.useUtils();
   const [isModifyOpen, setIsModifyOpen] = useState(false);
   const [isReopenOpen, setIsReopenOpen] = useState(false);
 
   const taskQuery = api.task.getTask.useQuery(
-    { id: taskId },
+    { id },
     {
-      enabled: typeof taskId === "string" && taskId.length > 0,
+      enabled: typeof id === "string" && id.length > 0,
     },
   );
   const categoriesQuery = api.lookup.listActivityCategories.useQuery();

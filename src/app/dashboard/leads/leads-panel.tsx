@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/trpc";
 import { LeadCaptureForm } from "@/components/forms/lead-capture-form";
@@ -94,34 +95,40 @@ export function LeadsPanel() {
 
       <div className="space-y-3">
         {leads.map((lead) => (
-          <Card key={lead.id}>
-            <CardContent className="space-y-3 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-800">
-                  {sourceChannelLabelMap[lead.sourceChannel] ?? lead.sourceChannel}
-                </span>
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    statusBadgeClassMap[lead.status] ?? "bg-gray-100 text-gray-800"
-                  }`}
-                >
-                  {statusLabelMap[lead.status] ?? lead.status}
-                </span>
-              </div>
+          <Link href={`/dashboard/leads/${lead.id}`} key={lead.id}>
+            <Card className="cursor-pointer transition-colors hover:bg-accent/50">
+              <CardContent className="space-y-3 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-800">
+                    {sourceChannelLabelMap[lead.sourceChannel] ?? lead.sourceChannel}
+                  </span>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                      statusBadgeClassMap[lead.status] ?? "bg-gray-100 text-gray-800"
+                    }`}
+                  >
+                    {statusLabelMap[lead.status] ?? lead.status}
+                  </span>
+                </div>
 
-              <p className="text-sm text-muted-foreground">{lead.client?.name ?? "Nouveau prospect"}</p>
+                <p className="text-sm text-muted-foreground">
+                  {lead.client?.name ?? "Nouveau prospect"}
+                </p>
 
-              {typeof lead.estimatedDealValue === "number" ? (
-                <p className="text-sm text-foreground">Valeur estimée: {formatXof(lead.estimatedDealValue)}</p>
-              ) : null}
+                {typeof lead.estimatedDealValue === "number" ? (
+                  <p className="text-sm text-foreground">
+                    Valeur estimée: {formatXof(lead.estimatedDealValue)}
+                  </p>
+                ) : null}
 
-              {typeof lead.probability === "number" ? (
-                <p className="text-sm text-foreground">Probabilité: {lead.probability}%</p>
-              ) : null}
+                {typeof lead.probability === "number" ? (
+                  <p className="text-sm text-foreground">Probabilité: {lead.probability}%</p>
+                ) : null}
 
-              <p className="text-sm text-muted-foreground">{formatDate(lead.createdAt)}</p>
-            </CardContent>
-          </Card>
+                <p className="text-sm text-muted-foreground">{formatDate(lead.createdAt)}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 

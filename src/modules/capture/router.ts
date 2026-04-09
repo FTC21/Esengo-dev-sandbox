@@ -20,7 +20,7 @@ import {
 import {
   opportunityClosedLostPayloadSchema,
   opportunityClosedWonPayloadSchema,
-  opportunityProposalSubmittedPayloadSchema,
+  opportunityProposalPayloadSchema,
 } from "@/shared/schemas/events/opportunity";
 import { projectUpdateSubmittedPayloadSchema } from "@/shared/schemas/events/project-update";
 import {
@@ -822,153 +822,307 @@ export const captureRouter = createTRPCRouter({
       ),
     ),
   submitLeadQualified: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: leadQualifiedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: leadQualifiedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.lead.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "qualified" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Prospect introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "lead_qualified",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "lead",
         },
-      ),
-    ),
+      );
+    }),
   submitLeadDisqualified: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({ payload: leadDisqualifiedPayloadSchema }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: leadDisqualifiedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.lead.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "disqualified" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Prospect introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "lead_disqualified",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "lead",
         },
-      ),
-    ),
+      );
+    }),
 
-  submitOppEvaluationStarted: protectedProcedure
-    .input(tier2BaseInputSchema)
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+  submitOpportunityEvaluationStarted: protectedProcedure
+    .input(tier2TaskInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.opportunity.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "evaluation" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Opportunite introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "opportunity_evaluation_started",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "opportunity",
         },
-      ),
-    ),
-  submitOppProposalSubmitted: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({
-        payload: opportunityProposalSubmittedPayloadSchema,
-      }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+      );
+    }),
+  submitOpportunityProposalSubmitted: protectedProcedure
+    .input(tier2TaskInputSchema.extend({ payload: opportunityProposalPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.opportunity.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "proposal" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Opportunite introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "opportunity_proposal_submitted",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "opportunity",
         },
-      ),
-    ),
-  submitOppNegotiationStarted: protectedProcedure
-    .input(tier2BaseInputSchema)
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+      );
+    }),
+  submitOpportunityNegotiationStarted: protectedProcedure
+    .input(tier2TaskInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.opportunity.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "negotiation" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Opportunite introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "opportunity_negotiation_started",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "opportunity",
         },
-      ),
-    ),
+      );
+    }),
   submitOpportunityClosedWon: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({
-        payload: opportunityClosedWonPayloadSchema,
-      }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: opportunityClosedWonPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.opportunity.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "closed_won" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Opportunite introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "opportunity_closed_won",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "opportunity",
         },
-      ),
-    ),
+      );
+    }),
   submitOpportunityClosedLost: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({
-        payload: opportunityClosedLostPayloadSchema,
-      }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: opportunityClosedLostPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.opportunity.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "closed_lost" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Opportunite introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "opportunity_closed_lost",
           sourceModuleHandle: "lead_opportunity_tracking",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "opportunity",
         },
-      ),
-    ),
+      );
+    }),
 
   submitClientInteraction: protectedProcedure
     .input(tier1ClientInputSchema.and(clientInteractionLoggedPayloadSchema))
