@@ -32,6 +32,36 @@ import {
   taskUpdatedPayloadSchema,
 } from "@/shared/schemas/events/task";
 
+// Cached default reference IDs - resolved once, reused across all requests.
+let cachedDefaults: { activityTypeId: string; statusId: string } | null = null;
+
+async function getDefaultRefs(prisma: typeof import("@/lib/prisma").prisma) {
+  if (cachedDefaults) {
+    return cachedDefaults;
+  }
+
+  const [activityType, status] = await Promise.all([
+    prisma.refActivityType.findFirst({
+      where: { handle: "administrative", isActive: true },
+      select: { id: true },
+    }),
+    prisma.refStatus.findFirst({
+      where: { handle: "active", isActive: true },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!activityType || !status) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Configuration des references d'evenement introuvable.",
+    });
+  }
+
+  cachedDefaults = { activityTypeId: activityType.id, statusId: status.id };
+  return cachedDefaults;
+}
+
 const tier2BaseInputSchema = z.object({
   activityTypeId: z.string({ error: "Le type d'activité est requis." }),
   departmentId: z.string({ error: "Le département est requis." }),
@@ -71,6 +101,16 @@ const tier1ClientInputSchema = z.object({
   clientIpAddress: z.string().optional(),
   languageCode: z.string().optional(),
   notesInternal: z.string().optional(),
+});
+
+const tier2TaskInputSchema = z.object({
+  entityId: z.string({ error: "L'identifiant de l'entite est requis." }),
+  eventTimestamp: z.iso.datetime({
+    error: "Format de date invalide. Utilisez ISO 8601.",
+  }),
+  timezoneOffset: z.string().optional(),
+  languageCode: z.string().optional(),
+  payload: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const captureRouter = createTRPCRouter({
@@ -119,138 +159,306 @@ export const captureRouter = createTRPCRouter({
       ),
     ),
   submitTaskStarted: protectedProcedure
-    .input(tier2BaseInputSchema)
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "active" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_started",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskPaused: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskPausedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskPausedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "paused" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_paused",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskResumed: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskResumedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskResumedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "active" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_resumed",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskBlocked: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskBlockedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskBlockedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "blocked" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_blocked",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskUpdated: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskUpdatedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskUpdatedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const taskCount = await ctx.prisma.task.count({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+      });
+
+      if (taskCount === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_updated",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskCompleted: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskCompletedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskCompletedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "completed" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_completed",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
   submitTaskReopened: protectedProcedure
-    .input(tier2BaseInputSchema.extend({ payload: taskReopenedPayloadSchema }))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: taskReopenedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.task.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "reopened" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tache introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "task_reopened",
           sourceModuleHandle: "operational_task_execution",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "task",
         },
-      ),
-    ),
+      );
+    }),
 
   submitAttendanceCheckIn: protectedProcedure
     .input(tier2WorkforceBaseInputSchema)
@@ -664,23 +872,7 @@ export const captureRouter = createTRPCRouter({
         });
       }
 
-      const [defaultActivityType, defaultStatus] = await Promise.all([
-        ctx.prisma.refActivityType.findFirst({
-          where: { handle: "administrative", isActive: true },
-          select: { id: true },
-        }),
-        ctx.prisma.refStatus.findFirst({
-          where: { handle: "active", isActive: true },
-          select: { id: true },
-        }),
-      ]);
-
-      if (!defaultActivityType || !defaultStatus) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Configuration des references d'evenement introuvable.",
-        });
-      }
+      const defaults = await getDefaultRefs(ctx.prisma);
 
       return ingestEvent(
         {
@@ -694,8 +886,8 @@ export const captureRouter = createTRPCRouter({
           ...input,
           eventHandle: "client_interaction_logged",
           sourceModuleHandle: "client_interaction_tracking",
-          activityTypeId: defaultActivityType.id,
-          statusId: defaultStatus.id,
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
           departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? undefined,
         },
@@ -711,23 +903,7 @@ export const captureRouter = createTRPCRouter({
         });
       }
 
-      const [defaultActivityType, defaultStatus] = await Promise.all([
-        ctx.prisma.refActivityType.findFirst({
-          where: { handle: "administrative", isActive: true },
-          select: { id: true },
-        }),
-        ctx.prisma.refStatus.findFirst({
-          where: { handle: "active", isActive: true },
-          select: { id: true },
-        }),
-      ]);
-
-      if (!defaultActivityType || !defaultStatus) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Configuration des references d'evenement introuvable.",
-        });
-      }
+      const defaults = await getDefaultRefs(ctx.prisma);
 
       return ingestEvent(
         {
@@ -741,8 +917,8 @@ export const captureRouter = createTRPCRouter({
           ...input,
           eventHandle: "project_update_submitted",
           sourceModuleHandle: "project_initiative_tracking",
-          activityTypeId: defaultActivityType.id,
-          statusId: defaultStatus.id,
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
           departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? undefined,
         },
@@ -758,23 +934,7 @@ export const captureRouter = createTRPCRouter({
         });
       }
 
-      const [defaultActivityType, defaultStatus] = await Promise.all([
-        ctx.prisma.refActivityType.findFirst({
-          where: { handle: "administrative", isActive: true },
-          select: { id: true },
-        }),
-        ctx.prisma.refStatus.findFirst({
-          where: { handle: "active", isActive: true },
-          select: { id: true },
-        }),
-      ]);
-
-      if (!defaultActivityType || !defaultStatus) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Configuration des references d'evenement introuvable.",
-        });
-      }
+      const defaults = await getDefaultRefs(ctx.prisma);
 
       return ingestEvent(
         {
@@ -788,8 +948,8 @@ export const captureRouter = createTRPCRouter({
           ...input,
           eventHandle: "asset_usage_recorded",
           sourceModuleHandle: "resource_asset_usage_tracking",
-          activityTypeId: defaultActivityType.id,
-          statusId: defaultStatus.id,
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
           departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? undefined,
         },
