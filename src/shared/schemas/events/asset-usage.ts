@@ -6,10 +6,10 @@ import { eventInputSchema } from "@/shared/schemas/base/event-input";
 // Tier 1 flattening: T12 fields remain at root level.
 export const assetUsageRecordedPayloadSchema = z
   .object({
-    assetId: z.uuid({ error: "L'identifiant de l'actif est requis." }),
+    assetId: z.string().min(1, { message: "L'identifiant de l'actif est requis." }),
     quantityUsed: z.number().positive("La quantité utilisée doit être positive."),
     usageUnitId: z.string({ error: "L'unité d'usage est requise." }),
-    relatedTaskId: z.uuid().optional(),
+    relatedTaskId: z.string().optional(),
     wastePercentage: z.number().min(0).max(100).optional(),
   })
   .merge(baseIngestionSchema);

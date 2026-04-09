@@ -57,6 +57,48 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
+  listAssets: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.asset.findMany({
+      where: {
+        organizationId: ctx.organizationId,
+        isActive: true,
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+  ),
+
+  listUnits: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.refUnit.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { labelFr: "asc" }],
+      select: {
+        id: true,
+        labelFr: true,
+        handle: true,
+      },
+    }),
+  ),
+
+  listMyTasks: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.task.findMany({
+      where: {
+        organizationId: ctx.organizationId,
+        assignedUserId: ctx.userId,
+        status: { not: "completed" },
+      },
+      orderBy: [{ createdAt: "desc" }],
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+      },
+    }),
+  ),
+
   listActivityCategories: protectedProcedure.query(async ({ ctx }) =>
     ctx.prisma.activityCategory.findMany({
       where: {

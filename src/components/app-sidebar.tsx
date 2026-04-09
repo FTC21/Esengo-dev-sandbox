@@ -9,6 +9,7 @@ import {
   Clock3,
   LayoutDashboard,
   MessageSquare,
+  Package,
   TrendingUp,
   UserPlus,
   Users,
@@ -54,6 +55,11 @@ const NAV_ITEMS = [
     href: "/dashboard/client-interactions",
     label: "Interactions",
     icon: MessageSquare,
+  },
+  {
+    href: "/dashboard/asset-usage",
+    label: "Actifs",
+    icon: Package,
   },
   {
     href: "/dashboard/sites",
