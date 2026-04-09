@@ -61,11 +61,7 @@ const tier2WorkforceBaseInputSchema = z.object({
   notesInternal: z.string().optional(),
 });
 
-const tier1BaseInputSchema = z.object({
-  activityTypeId: z.string({ error: "Le type d'activité est requis." }),
-  departmentId: z.string({ error: "Le département est requis." }),
-  teamId: z.string().optional(),
-  statusId: z.string({ error: "Le statut est requis." }),
+const tier1ClientInputSchema = z.object({
   eventTimestamp: z.iso.datetime({
     error: "Format de date invalide. Utilisez ISO 8601.",
   }),
@@ -659,57 +655,171 @@ export const captureRouter = createTRPCRouter({
     ),
 
   submitClientInteraction: protectedProcedure
-    .input(tier1BaseInputSchema.and(clientInteractionLoggedPayloadSchema))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier1ClientInputSchema.and(clientInteractionLoggedPayloadSchema))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const [defaultActivityType, defaultStatus] = await Promise.all([
+        ctx.prisma.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        }),
+        ctx.prisma.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!defaultActivityType || !defaultStatus) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Configuration des references d'evenement introuvable.",
+        });
+      }
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "client_interaction_logged",
           sourceModuleHandle: "client_interaction_tracking",
+          activityTypeId: defaultActivityType.id,
+          statusId: defaultStatus.id,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
         },
-      ),
-    ),
+      );
+    }),
   submitProjectUpdate: protectedProcedure
-    .input(tier1BaseInputSchema.and(projectUpdateSubmittedPayloadSchema))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier1ClientInputSchema.and(projectUpdateSubmittedPayloadSchema))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const [defaultActivityType, defaultStatus] = await Promise.all([
+        ctx.prisma.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        }),
+        ctx.prisma.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!defaultActivityType || !defaultStatus) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Configuration des references d'evenement introuvable.",
+        });
+      }
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "project_update_submitted",
           sourceModuleHandle: "project_initiative_tracking",
+          activityTypeId: defaultActivityType.id,
+          statusId: defaultStatus.id,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
         },
-      ),
-    ),
+      );
+    }),
   submitAssetUsage: protectedProcedure
-    .input(tier1BaseInputSchema.and(assetUsageRecordedPayloadSchema))
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier1ClientInputSchema.and(assetUsageRecordedPayloadSchema))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const [defaultActivityType, defaultStatus] = await Promise.all([
+        ctx.prisma.refActivityType.findFirst({
+          where: { handle: "administrative", isActive: true },
+          select: { id: true },
+        }),
+        ctx.prisma.refStatus.findFirst({
+          where: { handle: "active", isActive: true },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!defaultActivityType || !defaultStatus) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Configuration des references d'evenement introuvable.",
+        });
+      }
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "asset_usage_recorded",
           sourceModuleHandle: "resource_asset_usage_tracking",
+          activityTypeId: defaultActivityType.id,
+          statusId: defaultStatus.id,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
         },
-      ),
+      );
+    }),
+  listMyRecentInteractions: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().int().min(1).max(50).default(10),
+      }),
+    )
+    .query(async ({ ctx, input }) =>
+      ctx.prisma.clientEvent.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+        },
+        orderBy: { eventTimestamp: "desc" },
+        take: input.limit,
+        select: {
+          id: true,
+          eventTimestamp: true,
+          interactionType: true,
+          interactionSubject: true,
+          interactionNotes: true,
+          sentimentScore: true,
+          followUpRequired: true,
+          followUpDate: true,
+          client: { select: { name: true } },
+        },
+      }),
     ),
 });

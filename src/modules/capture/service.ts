@@ -167,7 +167,7 @@ export async function ingestEvent(
   const isTier1 = input.eventHandle in TIER_1_HANDLES;
   const entityType = HANDLE_TO_ENTITY_TYPE[input.eventHandle];
 
-  if (!entityType) {
+  if (!entityType && !isTier1) {
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: "Type d'événement non reconnu.",

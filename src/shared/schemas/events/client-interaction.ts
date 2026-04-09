@@ -6,7 +6,7 @@ import { eventInputSchema } from "@/shared/schemas/base/event-input";
 // Tier 1 flattening: T12 fields remain at root level.
 export const clientInteractionLoggedPayloadSchema = z
   .object({
-    clientId: z.uuid({ error: "L'identifiant du client est requis." }),
+    clientId: z.string().min(1, { message: "L'identifiant du client est requis." }),
     interactionType: z.enum(["call", "meeting", "visit", "whatsapp", "email", "sms"], {
       error: () => "Type d'interaction invalide.",
     }),
