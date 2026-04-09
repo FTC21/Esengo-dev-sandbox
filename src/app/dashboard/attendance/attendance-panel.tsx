@@ -147,7 +147,7 @@ export function AttendancePanel() {
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-sm text-muted-foreground">
-              Enregistrez votre arrivee d'un seul tap.
+              Enregistrez votre arrivee d&apos;un seul tap.
             </p>
             <Button
               onClick={handleCheckIn}

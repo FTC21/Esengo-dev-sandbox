@@ -2172,10 +2172,6 @@ async function seedOperationalEvents() {
   const unitKm = await prisma.refUnit.findUniqueOrThrow({
     where: { handle: "km" },
   });
-  const unitUnits = await prisma.refUnit.findUniqueOrThrow({
-    where: { handle: "units" },
-  });
-
   // Get entity records for FK references
   const tasks = await prisma.task.findMany();
   const taskA1 = tasks.find((t) => t.title.includes("Riviera Golf"))!;
@@ -3799,9 +3795,6 @@ async function seedTier1Events() {
   });
   const atPropertyVisit = await prisma.refActivityType.findUniqueOrThrow({
     where: { handle: "property_visit" },
-  });
-  const atContract = await prisma.refActivityType.findUniqueOrThrow({
-    where: { handle: "contract_preparation" },
   });
   const atClientMeeting = await prisma.refActivityType.findUniqueOrThrow({
     where: { handle: "client_meeting" },

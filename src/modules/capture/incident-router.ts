@@ -199,6 +199,44 @@ export const incidentRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
+  /** Offset cursor (= skip) for `useInfiniteQuery`; `cursor` / `direction` are injected by tRPC. */
+  listMyIncidentsInfinite: protectedProcedure
+    .input(
+      z
+        .object({
+          limit: z
+            .number()
+            .int()
+            .min(1, { message: "La taille de page doit être au moins 1." })
+            .max(100, { message: "La taille de page ne peut pas dépasser 100." })
+            .default(20),
+          cursor: z.number().int().min(0).nullish(),
+          direction: z.enum(["forward", "backward"]).default("forward"),
+        })
+        .merge(incidentSortSchema),
+    )
+    .query(async ({ ctx, input }) => {
+      void input.direction;
+      const limit = input.limit;
+      const skip = input.cursor ?? 0;
+      const where = { organizationId: ctx.organizationId, reportedByUserId: ctx.userId };
+      const [items, totalCount] = await Promise.all([
+        ctx.prisma.incident.findMany({
+          where,
+          orderBy: [{ [input.sortField]: input.sortOrder }, { id: input.sortOrder }],
+          skip,
+          take: limit,
+          include: {
+            department: { select: { name: true } },
+            team: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.incident.count({ where }),
+      ]);
+      const nextCursor = skip + limit < totalCount ? skip + limit : undefined;
+      return { items, nextCursor };
+    }),
+
   listTeamIncidents: teamScopedProcedure
     .input(offsetPaginationInputSchema.merge(incidentSortSchema))
     .query(async ({ ctx, input }) => {

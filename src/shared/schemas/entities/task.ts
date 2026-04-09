@@ -19,7 +19,7 @@ export const createTaskSchema = z.object({
   workflowTemplateId: z.string().optional(),
   dueDate: z.iso.date({ error: "Date d'échéance invalide." }),
   estimatedMinutes: z.number().int().positive("La durée estimée doit être positive.").optional(),
-  isBillable: z.boolean().default(false),
+  isBillable: z.boolean(),
 });
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarIcon, Loader2 } from "lucide-react";
 import { api } from "@/lib/trpc";
@@ -102,16 +102,18 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
   };
 
   const isSubmitting = createTask.isPending;
+  const assignedUserId = useWatch({ control: form.control, name: "assignedUserId" });
+  const priorityId = useWatch({ control: form.control, name: "priorityId" });
+  const category = useWatch({ control: form.control, name: "category" });
+  const teamId = useWatch({ control: form.control, name: "teamId" });
   const selectedAssignedUserName =
-    (usersQuery.data ?? []).find((user) => user.id === form.watch("assignedUserId"))?.name;
+    (usersQuery.data ?? []).find((user) => user.id === assignedUserId)?.name;
   const selectedPriorityLabel =
-    (prioritiesQuery.data ?? []).find((priority) => priority.id === form.watch("priorityId"))
-      ?.labelFr;
+    (prioritiesQuery.data ?? []).find((priority) => priority.id === priorityId)?.labelFr;
   const selectedCategoryLabel =
-    (categoriesQuery.data ?? []).find((category) => category.handle === form.watch("category"))
+    (categoriesQuery.data ?? []).find((activityCategory) => activityCategory.handle === category)
       ?.labelFr;
-  const selectedTeamName =
-    (teamsQuery.data ?? []).find((team) => team.id === form.watch("teamId"))?.name;
+  const selectedTeamName = (teamsQuery.data ?? []).find((team) => team.id === teamId)?.name;
 
   return (
     <Card>

@@ -20,7 +20,8 @@ export const appRouter = createTRPCRouter({
   incident: incidentRouter,
   lead: leadRouter,
   opportunity: opportunityRouter,
-  client: clientRouter,
+  /** Not named `client` — collides with tRPC React's built-in `.client` property. */
+  clients: clientRouter,
   site: siteRouter,
   project: projectRouter,
   asset: assetRouter,

@@ -5,7 +5,9 @@ export const createIncidentSchema = z.object({
   severityLevel: z.enum(["low", "medium", "high", "critical"], {
     error: () => "Niveau de gravité invalide.",
   }),
-  category: z.string({ error: "La catégorie est requise." }),
+  category: z
+    .string({ error: "La catégorie est requise." })
+    .min(1, { message: "La catégorie est requise." }),
   description: z
     .string()
     .min(10, { message: "La description doit contenir au moins 10 caractères." })
