@@ -7,6 +7,7 @@ import {
   Building,
   CheckSquare,
   Clock3,
+  FolderKanban,
   LayoutDashboard,
   MessageSquare,
   Package,
@@ -60,6 +61,11 @@ const NAV_ITEMS = [
     href: "/dashboard/asset-usage",
     label: "Actifs",
     icon: Package,
+  },
+  {
+    href: "/dashboard/project-updates",
+    label: "Projets",
+    icon: FolderKanban,
   },
   {
     href: "/dashboard/sites",

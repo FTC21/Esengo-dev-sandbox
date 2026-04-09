@@ -845,4 +845,28 @@ export const captureRouter = createTRPCRouter({
         },
       }),
     ),
+  listMyRecentProjectUpdates: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().int().min(1).max(50).default(10),
+      }),
+    )
+    .query(async ({ ctx, input }) =>
+      ctx.prisma.projectEvent.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          userId: ctx.userId,
+        },
+        orderBy: { eventTimestamp: "desc" },
+        take: input.limit,
+        select: {
+          id: true,
+          eventTimestamp: true,
+          completionPercentage: true,
+          progressStatusRag: true,
+          progressNotes: true,
+          project: { select: { name: true } },
+        },
+      }),
+    ),
 });

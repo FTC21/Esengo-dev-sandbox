@@ -71,6 +71,20 @@ export const lookupRouter = createTRPCRouter({
     }),
   ),
 
+  listProjects: protectedProcedure.query(async ({ ctx }) =>
+    ctx.prisma.project.findMany({
+      where: {
+        organizationId: ctx.organizationId,
+        NOT: { status: "cancelled" },
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+  ),
+
   listUnits: protectedProcedure.query(async ({ ctx }) =>
     ctx.prisma.refUnit.findMany({
       where: { isActive: true },
