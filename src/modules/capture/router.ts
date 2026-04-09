@@ -9,7 +9,7 @@ import { clientInteractionLoggedPayloadSchema } from "@/shared/schemas/events/cl
 import {
   incidentBlockedPayloadSchema,
   incidentClosedPayloadSchema,
-  incidentInvestigationStartedPayloadSchema,
+  incidentInvestigationPayloadSchema,
   incidentReopenedPayloadSchema,
   incidentResolvedPayloadSchema,
 } from "@/shared/schemas/events/incident";
@@ -587,112 +587,220 @@ export const captureRouter = createTRPCRouter({
       ),
     ),
   submitIncidentInvestigationStarted: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({
-        payload: incidentInvestigationStartedPayloadSchema,
-      }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: incidentInvestigationPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.incident.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "under_investigation" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Incident introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "incident_investigation_started",
           sourceModuleHandle: "incident_issue_reporting",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "incident",
         },
-      ),
-    ),
+      );
+    }),
   submitIncidentBlocked: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({ payload: incidentBlockedPayloadSchema }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: incidentBlockedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.incident.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "blocked" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Incident introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "incident_blocked",
           sourceModuleHandle: "incident_issue_reporting",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "incident",
         },
-      ),
-    ),
+      );
+    }),
   submitIncidentResolved: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({ payload: incidentResolvedPayloadSchema }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: incidentResolvedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.incident.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "resolved" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Incident introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "incident_resolved",
           sourceModuleHandle: "incident_issue_reporting",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "incident",
         },
-      ),
-    ),
+      );
+    }),
   submitIncidentClosed: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({ payload: incidentClosedPayloadSchema }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: incidentClosedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.incident.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "closed" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Incident introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "incident_closed",
           sourceModuleHandle: "incident_issue_reporting",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "incident",
         },
-      ),
-    ),
+      );
+    }),
   submitIncidentReopened: protectedProcedure
-    .input(
-      tier2BaseInputSchema.extend({ payload: incidentReopenedPayloadSchema }),
-    )
-    .mutation(async ({ ctx, input }) =>
-      ingestEvent(
+    .input(tier2TaskInputSchema.extend({ payload: incidentReopenedPayloadSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.departmentId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Aucun departement associe a votre compte.",
+        });
+      }
+
+      const updateResult = await ctx.prisma.incident.updateMany({
+        where: { id: input.entityId, organizationId: ctx.organizationId },
+        data: { status: "reopened" },
+      });
+      if (updateResult.count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Incident introuvable.",
+        });
+      }
+
+      const defaults = await getDefaultRefs(ctx.prisma);
+
+      return ingestEvent(
         {
           prisma: ctx.prisma,
           organizationId: ctx.organizationId,
           userId: ctx.userId,
-          departmentId: ctx.departmentId ?? null,
+          departmentId: ctx.departmentId,
           teamId: ctx.teamId ?? null,
         },
         {
           ...input,
           eventHandle: "incident_reopened",
           sourceModuleHandle: "incident_issue_reporting",
+          activityTypeId: defaults.activityTypeId,
+          statusId: defaults.statusId,
+          departmentId: ctx.departmentId,
+          teamId: ctx.teamId ?? undefined,
           entityType: "incident",
         },
-      ),
-    ),
+      );
+    }),
 
   submitLeadCreated: protectedProcedure
     .input(tier2BaseInputSchema)

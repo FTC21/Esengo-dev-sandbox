@@ -2,6 +2,7 @@
 
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
 import { IncidentReportForm } from "@/components/forms/incident-report-form";
@@ -38,7 +39,9 @@ function formatIncidentDate(value: Date | string): string {
 }
 
 function truncateDescription(value: string, maxLength = 100): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}...` : value;
+  return value.length > maxLength
+    ? `${value.slice(0, maxLength - 1)}...`
+    : value;
 }
 
 function getStatusLabel(status: string): string {
@@ -74,8 +77,13 @@ export function IncidentsPanel() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Incidents</h2>
-        <Button className="h-12 w-full sm:w-auto" onClick={() => setIsFormVisible((prev) => !prev)}>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+          Incidents
+        </h2>
+        <Button
+          className="h-12 w-full sm:w-auto"
+          onClick={() => setIsFormVisible((prev) => !prev)}
+        >
           {isFormVisible ? "Masquer le formulaire" : "Signaler un incident"}
         </Button>
       </div>
@@ -89,7 +97,9 @@ export function IncidentsPanel() {
       ) : null}
 
       {incidentsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement des incidents...</p>
+        <p className="text-sm text-muted-foreground">
+          Chargement des incidents...
+        </p>
       ) : null}
       {incidentsQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -97,31 +107,43 @@ export function IncidentsPanel() {
         </p>
       ) : null}
 
-      {!incidentsQuery.isLoading && !incidentsQuery.error && incidents.length === 0 ? (
+      {!incidentsQuery.isLoading &&
+      !incidentsQuery.error &&
+      incidents.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun incident signalé.</p>
       ) : null}
 
       <div className="space-y-3">
         {incidents.map((incident) => (
-          <Card key={incident.id}>
-            <CardContent className="space-y-3 p-4">
-              <p className="text-sm text-foreground">{truncateDescription(incident.description)}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    severityClassByLevel[incident.severityLevel] ?? "bg-gray-100 text-gray-800"
-                  }`}
-                >
-                  {severityLabelByLevel[incident.severityLevel] ?? incident.severityLevel}
-                </span>
-                <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800">
-                  {getStatusLabel(incident.status)}
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">{incident.department.name}</p>
-              <p className="text-sm text-muted-foreground">{formatIncidentDate(incident.createdAt)}</p>
-            </CardContent>
-          </Card>
+          <Link href={`/dashboard/incidents/${incident.id}`} key={incident.id}>
+            <Card className="cursor-pointer transition-colors hover:bg-accent/50">
+              <CardContent className="space-y-3 p-4">
+                <p className="text-sm text-foreground">
+                  {truncateDescription(incident.description)}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                      severityClassByLevel[incident.severityLevel] ??
+                      "bg-gray-100 text-gray-800"
+                    }`}
+                  >
+                    {severityLabelByLevel[incident.severityLevel] ??
+                      incident.severityLevel}
+                  </span>
+                  <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800">
+                    {getStatusLabel(incident.status)}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {incident.department.name}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {formatIncidentDate(incident.createdAt)}
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 

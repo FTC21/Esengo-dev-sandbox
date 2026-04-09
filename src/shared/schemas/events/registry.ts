@@ -13,7 +13,7 @@ import {
 import {
   incidentBlockedPayloadSchema,
   incidentClosedPayloadSchema,
-  incidentInvestigationStartedPayloadSchema,
+  incidentInvestigationPayloadSchema,
   incidentReportedPayloadSchema,
   incidentReopenedPayloadSchema,
   incidentResolvedPayloadSchema,
@@ -54,20 +54,41 @@ const eventSchemaMap: Record<string, EventSchemaResolution | null> = {
   task_updated: { surface: "payload", schema: taskUpdatedPayloadSchema },
   task_completed: { surface: "payload", schema: taskCompletedPayloadSchema },
   task_reopened: { surface: "payload", schema: taskReopenedPayloadSchema },
-  attendance_checked_in: { surface: "payload", schema: attendanceCheckedInPayloadSchema },
-  attendance_checked_out: { surface: "payload", schema: attendanceCheckedOutPayloadSchema },
-  incident_reported: { surface: "payload", schema: incidentReportedPayloadSchema },
+  attendance_checked_in: {
+    surface: "payload",
+    schema: attendanceCheckedInPayloadSchema,
+  },
+  attendance_checked_out: {
+    surface: "payload",
+    schema: attendanceCheckedOutPayloadSchema,
+  },
+  incident_reported: {
+    surface: "payload",
+    schema: incidentReportedPayloadSchema,
+  },
   incident_investigation_started: {
     surface: "payload",
-    schema: incidentInvestigationStartedPayloadSchema,
+    schema: incidentInvestigationPayloadSchema,
   },
-  incident_blocked: { surface: "payload", schema: incidentBlockedPayloadSchema },
-  incident_resolved: { surface: "payload", schema: incidentResolvedPayloadSchema },
+  incident_blocked: {
+    surface: "payload",
+    schema: incidentBlockedPayloadSchema,
+  },
+  incident_resolved: {
+    surface: "payload",
+    schema: incidentResolvedPayloadSchema,
+  },
   incident_closed: { surface: "payload", schema: incidentClosedPayloadSchema },
-  incident_reopened: { surface: "payload", schema: incidentReopenedPayloadSchema },
+  incident_reopened: {
+    surface: "payload",
+    schema: incidentReopenedPayloadSchema,
+  },
   lead_created: { surface: "payload", schema: leadCreatedPayloadSchema },
   lead_qualified: { surface: "payload", schema: leadQualifiedPayloadSchema },
-  lead_disqualified: { surface: "payload", schema: leadDisqualifiedPayloadSchema },
+  lead_disqualified: {
+    surface: "payload",
+    schema: leadDisqualifiedPayloadSchema,
+  },
   opportunity_evaluation_started: {
     surface: "payload",
     schema: opportunityEvaluationStartedPayloadSchema,
@@ -80,17 +101,40 @@ const eventSchemaMap: Record<string, EventSchemaResolution | null> = {
     surface: "payload",
     schema: opportunityNegotiationStartedPayloadSchema,
   },
-  opportunity_closed_won: { surface: "payload", schema: opportunityClosedWonPayloadSchema },
-  opportunity_closed_lost: { surface: "payload", schema: opportunityClosedLostPayloadSchema },
-  project_update_submitted: { surface: "root", schema: projectUpdateSubmittedPayloadSchema },
-  client_interaction_logged: { surface: "root", schema: clientInteractionLoggedPayloadSchema },
-  asset_usage_recorded: { surface: "root", schema: assetUsageRecordedPayloadSchema },
+  opportunity_closed_won: {
+    surface: "payload",
+    schema: opportunityClosedWonPayloadSchema,
+  },
+  opportunity_closed_lost: {
+    surface: "payload",
+    schema: opportunityClosedLostPayloadSchema,
+  },
+  project_update_submitted: {
+    surface: "root",
+    schema: projectUpdateSubmittedPayloadSchema,
+  },
+  client_interaction_logged: {
+    surface: "root",
+    schema: clientInteractionLoggedPayloadSchema,
+  },
+  asset_usage_recorded: {
+    surface: "root",
+    schema: assetUsageRecordedPayloadSchema,
+  },
   workflow_state_changed: null,
-  validation_failed: { surface: "payload", schema: validationFailedPayloadSchema },
-  validation_passed: { surface: "payload", schema: validationPassedPayloadSchema },
+  validation_failed: {
+    surface: "payload",
+    schema: validationFailedPayloadSchema,
+  },
+  validation_passed: {
+    surface: "payload",
+    schema: validationPassedPayloadSchema,
+  },
   data_corrected: { surface: "payload", schema: dataCorrectedPayloadSchema },
 };
 
-export function resolveEventSchema(eventHandle: string): EventSchemaResolution | null {
+export function resolveEventSchema(
+  eventHandle: string,
+): EventSchemaResolution | null {
   return eventSchemaMap[eventHandle] ?? null;
 }
