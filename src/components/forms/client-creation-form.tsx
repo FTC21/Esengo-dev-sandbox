@@ -23,17 +23,39 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
+const phoneCountryCodeOptions = [
+  { value: "+225", label: "Côte d'Ivoire (+225)" },
+  { value: "+233", label: "Ghana (+233)" },
+  { value: "+234", label: "Nigeria (+234)" },
+  { value: "+221", label: "Sénégal (+221)" },
+  { value: "+223", label: "Mali (+223)" },
+  { value: "+226", label: "Burkina Faso (+226)" },
+  { value: "+229", label: "Bénin (+229)" },
+  { value: "+228", label: "Togo (+228)" },
+] as const;
+
 const clientCreationFormSchema = z.object({
   name: z
     .string()
     .min(2, { message: "Le nom doit contenir au moins 2 caractères." })
     .max(200),
   clientTypeId: z.string().min(1, { message: "Le type de client est requis." }),
-  phone: z
+  phoneCountryCode: z.enum(phoneCountryCodeOptions.map((o) => o.value) as [string, ...string[]], {
+    error: "Le code pays est requis.",
+  }),
+  phoneNationalNumber: z
     .string()
     .min(1, { message: "Le numéro de téléphone est requis." })
-    .regex(/^\+225\d{10}$/, {
-      message: "Format attendu: +225XXXXXXXXXX (10 chiffres après +225)",
+    .regex(/^\d+$/, { message: "Chiffres uniquement." })
+    .refine((value) => value.length <= 20, { message: "Le numéro est trop long." })
+    .superRefine((value, ctx) => {
+      const parent = ctx.parent as { phoneCountryCode?: string } | undefined;
+      if (parent?.phoneCountryCode === "+225" && value.length !== 10) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Format attendu: 10 chiffres (Côte d'Ivoire).",
+        });
+      }
     }),
   email: z.union([
     z.literal(""),
@@ -63,7 +85,8 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
     defaultValues: {
       name: "",
       clientTypeId: "",
-      phone: "",
+      phoneCountryCode: "+225",
+      phoneNationalNumber: "",
       email: "",
       notes: "",
     },
@@ -75,7 +98,8 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
       form.reset({
         name: "",
         clientTypeId: "",
-        phone: "",
+        phoneCountryCode: "+225",
+        phoneNationalNumber: "",
         email: "",
         notes: "",
       });
@@ -94,7 +118,7 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
     createClient.mutate({
       name: data.name,
       clientTypeId: data.clientTypeId,
-      phone: data.phone,
+      phone: `${data.phoneCountryCode}${data.phoneNationalNumber}`,
       email: data.email === "" ? undefined : data.email,
       notes: data.notes?.trim() ? data.notes.trim() : undefined,
     });
@@ -173,15 +197,39 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="client-phone">Téléphone</Label>
-            <Input
-              id="client-phone"
-              type="tel"
-              placeholder="+225XXXXXXXXXX"
-              className="h-12 w-full"
-              {...form.register("phone")}
-            />
-            {form.formState.errors.phone ? (
-              <p className="text-sm text-red-600">{form.formState.errors.phone.message}</p>
+            <div className="flex gap-2">
+              <Controller
+                control={form.control}
+                name="phoneCountryCode"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="h-12 w-[190px]">
+                      <SelectValue placeholder="Code pays" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {phoneCountryCodeOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <Input
+                id="client-phone"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="Numéro local"
+                className="h-12 w-full"
+                {...form.register("phoneNationalNumber")}
+              />
+            </div>
+            {form.formState.errors.phoneCountryCode ? (
+              <p className="text-sm text-red-600">{form.formState.errors.phoneCountryCode.message}</p>
+            ) : null}
+            {form.formState.errors.phoneNationalNumber ? (
+              <p className="text-sm text-red-600">{form.formState.errors.phoneNationalNumber.message}</p>
             ) : null}
           </div>
 

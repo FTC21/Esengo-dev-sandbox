@@ -5,6 +5,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
 import { ClientCreationForm } from "@/components/forms/client-creation-form";
+import { ClientEditForm } from "@/components/forms/client-edit-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +16,7 @@ type ClientListItem = inferRouterOutputs<AppRouter>["clients"]["listClients"]["i
 
 export function ClientsPanel() {
   const [isFormVisible, setIsFormVisible] = useState(false);
+  const [editingClient, setEditingClient] = useState<ClientListItem | null>(null);
   const [appendix, setAppendix] = useState<ClientListItem[]>([]);
   const [tailHasNextPage, setTailHasNextPage] = useState(false);
   const [loadMorePending, setLoadMorePending] = useState(false);
@@ -97,8 +99,24 @@ export function ClientsPanel() {
           <Card key={client.id}>
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="text-base font-medium text-foreground">{client.name}</p>
-                <Badge variant="secondary">{client.clientType.labelFr}</Badge>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <p className="truncate text-base font-medium text-foreground">{client.name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{client.clientType.labelFr}</Badge>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setEditingClient(client);
+                      }}
+                    >
+                      Éditer
+                    </Button>
+                  </div>
+                </div>
               </div>
               {client.phone ? (
                 <p className="text-sm text-muted-foreground">{client.phone}</p>
@@ -121,6 +139,27 @@ export function ClientsPanel() {
         >
           {loadMorePending ? "Chargement..." : "Charger plus"}
         </Button>
+      ) : null}
+
+      {editingClient ? (
+        <ClientEditForm
+          client={{
+            id: editingClient.id,
+            name: editingClient.name,
+            clientTypeId: editingClient.clientTypeId,
+            phone: editingClient.phone,
+            email: editingClient.email,
+            notes: editingClient.notes,
+          }}
+          open={!!editingClient}
+          onOpenChange={(open) => {
+            if (!open) setEditingClient(null);
+          }}
+          onSuccess={() => {
+            setEditingClient(null);
+            void utils.clients.listClients.invalidate();
+          }}
+        />
       ) : null}
     </section>
   );

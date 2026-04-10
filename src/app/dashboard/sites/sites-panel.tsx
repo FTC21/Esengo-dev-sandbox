@@ -5,6 +5,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
 import { SiteCreationForm } from "@/components/forms/site-creation-form";
+import { SiteEditForm } from "@/components/forms/site-edit-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +16,7 @@ type SiteListItem = inferRouterOutputs<AppRouter>["site"]["listSites"]["items"][
 
 export function SitesPanel() {
   const [isFormVisible, setIsFormVisible] = useState(false);
+  const [editingSite, setEditingSite] = useState<SiteListItem | null>(null);
   const [appendix, setAppendix] = useState<SiteListItem[]>([]);
   const [tailHasNextPage, setTailHasNextPage] = useState(false);
   const [loadMorePending, setLoadMorePending] = useState(false);
@@ -97,8 +99,24 @@ export function SitesPanel() {
           <Card key={site.id}>
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="text-base font-medium text-foreground">{site.name}</p>
-                <Badge variant="secondary">{site.siteType.labelFr}</Badge>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <p className="truncate text-base font-medium text-foreground">{site.name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{site.siteType.labelFr}</Badge>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setEditingSite(site);
+                      }}
+                    >
+                      Éditer
+                    </Button>
+                  </div>
+                </div>
               </div>
               {site.address ? (
                 <p className="text-sm text-muted-foreground">{site.address}</p>
@@ -121,6 +139,27 @@ export function SitesPanel() {
         >
           {loadMorePending ? "Chargement..." : "Charger plus"}
         </Button>
+      ) : null}
+
+      {editingSite ? (
+        <SiteEditForm
+          site={{
+            id: editingSite.id,
+            name: editingSite.name,
+            siteTypeId: editingSite.siteTypeId,
+            address: editingSite.address,
+            neighborhood: editingSite.neighborhood,
+            details: editingSite.details,
+          }}
+          open={!!editingSite}
+          onOpenChange={(open) => {
+            if (!open) setEditingSite(null);
+          }}
+          onSuccess={() => {
+            setEditingSite(null);
+            void utils.site.listSites.invalidate();
+          }}
+        />
       ) : null}
     </section>
   );
