@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/trpc";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { TaskCreationForm } from "@/components/forms/task-creation-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,6 +57,8 @@ export function TasksPanel() {
         />
       ) : null}
 
+      {tasksQuery.isLoading ? <EntityListSkeleton /> : null}
+
       <div className="space-y-3">
         {tasks.map((task) => (
           <Link href={`/dashboard/tasks/${task.id}`} key={task.id}>
@@ -88,10 +91,6 @@ export function TasksPanel() {
           </Link>
         ))}
       </div>
-
-      {tasksQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement des tâches...</p>
-      ) : null}
 
       {!tasksQuery.isLoading && tasks.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune tâche trouvée.</p>

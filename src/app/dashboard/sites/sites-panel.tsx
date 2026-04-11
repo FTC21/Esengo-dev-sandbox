@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { SiteCreationForm } from "@/components/forms/site-creation-form";
 import { SiteEditForm } from "@/components/forms/site-edit-form";
 import { Badge } from "@/components/ui/badge";
@@ -81,9 +82,7 @@ export function SitesPanel() {
         />
       ) : null}
 
-      {page1Query.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement des biens...</p>
-      ) : null}
+      {page1Query.isLoading ? <EntityListSkeleton /> : null}
       {page1Query.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {page1Query.error.message}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
+import { EntityDetailSkeleton } from "@/components/feedback/skeletons";
 import { LeadQualificationForm } from "@/components/forms/lead-qualification-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -176,6 +177,14 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
 
   const lead = leadQuery.data;
 
+  if (leadQuery.isLoading) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        <EntityDetailSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -186,10 +195,6 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
           Retour aux prospects
         </Link>
       </div>
-
-      {leadQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement du prospect...</p>
-      ) : null}
 
       {leadQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

@@ -3,6 +3,7 @@
 import { use } from "react";
 import Link from "next/link";
 import { api } from "@/lib/trpc";
+import { EntityDetailSkeleton } from "@/components/feedback/skeletons";
 import { OpportunityExecutionForm } from "@/components/forms/opportunity-execution-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,6 +56,14 @@ export default function OpportunityDetailPage({ params }: { params: Promise<{ id
   const opp = oppQuery.data;
   const currency = opp?.currency?.handle ?? "XOF";
 
+  if (oppQuery.isLoading) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        <EntityDetailSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -65,10 +74,6 @@ export default function OpportunityDetailPage({ params }: { params: Promise<{ id
           Retour aux opportunités
         </Link>
       </div>
-
-      {oppQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement de l&apos;opportunité...</p>
-      ) : null}
 
       {oppQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

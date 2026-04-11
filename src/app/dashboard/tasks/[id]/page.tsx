@@ -2,6 +2,7 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
+import { EntityDetailSkeleton } from "@/components/feedback/skeletons";
 import { TaskModificationForm } from "@/components/forms/task-modification-form";
 import { TaskReopenForm } from "@/components/forms/task-reopen-form";
 import { TaskExecutionForm } from "@/components/forms/task-execution-form";
@@ -59,18 +60,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   if (taskQuery.isLoading) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
-        <div className="h-10 w-32 animate-pulse rounded-md bg-muted" />
-        <Card>
-          <CardHeader className="space-y-2">
-            <div className="h-7 w-2/3 animate-pulse rounded-md bg-muted" />
-            <div className="h-5 w-28 animate-pulse rounded-md bg-muted" />
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="h-4 w-full animate-pulse rounded-md bg-muted" />
-            <div className="h-4 w-5/6 animate-pulse rounded-md bg-muted" />
-            <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
-          </CardContent>
-        </Card>
+        <EntityDetailSkeleton />
       </div>
     );
   }

@@ -1,8 +1,9 @@
 "use client";
 
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
+import { ClientInteractionForm } from "@/components/forms/client-interaction-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ClientInteractionForm } from "@/components/forms/client-interaction-form";
 import { api } from "@/lib/trpc";
 
 const interactionTypeLabelMap = {
@@ -53,9 +54,7 @@ export function ClientInteractionsPanel() {
           <h3 className="text-lg font-semibold text-foreground">Dernieres interactions</h3>
         ) : null}
 
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Chargement des interactions...</p>
-        ) : null}
+        {isLoading ? <EntityListSkeleton /> : null}
 
         {!isLoading && (recentInteractions?.length ?? 0) === 0 ? (
           <p className="text-sm text-muted-foreground">Aucune interaction enregistree.</p>

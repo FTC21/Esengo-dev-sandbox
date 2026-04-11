@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/trpc";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -64,9 +65,7 @@ export function OpportunitiesPanel() {
         </h2>
       </div>
 
-      {opportunitiesQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement des opportunités...</p>
-      ) : null}
+      {opportunitiesQuery.isLoading ? <EntityListSkeleton /> : null}
 
       {opportunitiesQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

@@ -1,8 +1,9 @@
 "use client";
 
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
+import { ProjectUpdateForm } from "@/components/forms/project-update-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ProjectUpdateForm } from "@/components/forms/project-update-form";
 import { api } from "@/lib/trpc";
 
 function formatFrenchDateTime(dateValue: string | Date): string {
@@ -49,7 +50,7 @@ export function ProjectUpdatesPanel() {
       <div className="space-y-3">
         {shouldShowRecentHeader ? <h3 className="text-lg font-semibold text-foreground">Dernières mises à jour</h3> : null}
 
-        {isLoading ? <p className="text-sm text-muted-foreground">Chargement des mises à jour...</p> : null}
+        {isLoading ? <EntityListSkeleton /> : null}
 
         {!isLoading && (recentUpdates?.length ?? 0) === 0 ? (
           <p className="text-sm text-muted-foreground">Aucune mise à jour enregistrée.</p>

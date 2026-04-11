@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/trpc";
 import type { AppRouter } from "@/server/trpc/router";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { IncidentReportForm } from "@/components/forms/incident-report-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -96,11 +97,7 @@ export function IncidentsPanel() {
         />
       ) : null}
 
-      {incidentsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">
-          Chargement des incidents...
-        </p>
-      ) : null}
+      {incidentsQuery.isLoading ? <EntityListSkeleton /> : null}
       {incidentsQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {incidentsQuery.error.message}

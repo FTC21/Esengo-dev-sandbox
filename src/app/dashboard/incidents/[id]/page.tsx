@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import Link from "next/link";
+import { EntityDetailSkeleton } from "@/components/feedback/skeletons";
 import { IncidentExecutionForm } from "@/components/forms/incident-execution-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,18 +70,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
   if (incidentQuery.isLoading) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
-        <div className="h-10 w-44 animate-pulse rounded-md bg-muted" />
-        <Card>
-          <CardHeader className="space-y-2">
-            <div className="h-7 w-2/3 animate-pulse rounded-md bg-muted" />
-            <div className="h-5 w-28 animate-pulse rounded-md bg-muted" />
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="h-4 w-full animate-pulse rounded-md bg-muted" />
-            <div className="h-4 w-5/6 animate-pulse rounded-md bg-muted" />
-            <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
-          </CardContent>
-        </Card>
+        <EntityDetailSkeleton />
       </div>
     );
   }

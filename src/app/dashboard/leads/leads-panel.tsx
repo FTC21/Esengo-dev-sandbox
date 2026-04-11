@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/trpc";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { LeadCaptureForm } from "@/components/forms/lead-capture-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -83,7 +84,7 @@ export function LeadsPanel() {
         />
       ) : null}
 
-      {leadsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement des prospects...</p> : null}
+      {leadsQuery.isLoading ? <EntityListSkeleton /> : null}
 
       {leadsQuery.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

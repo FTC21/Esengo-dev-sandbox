@@ -1,7 +1,8 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { EntityListSkeleton } from "@/components/feedback/skeletons";
 import { AssetUsageForm } from "@/components/forms/asset-usage-form";
+import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/trpc";
 
 function formatFrenchDateTime(dateValue: string | Date): string {
@@ -31,7 +32,7 @@ export function AssetUsagePanel() {
       <div className="space-y-3">
         {shouldShowRecentHeader ? <h3 className="text-lg font-semibold text-foreground">Dernières utilisations</h3> : null}
 
-        {isLoading ? <p className="text-sm text-muted-foreground">Chargement des utilisations...</p> : null}
+        {isLoading ? <EntityListSkeleton /> : null}
 
         {!isLoading && (recentUsage?.length ?? 0) === 0 ? (
           <p className="text-sm text-muted-foreground">Aucune utilisation enregistrée.</p>
