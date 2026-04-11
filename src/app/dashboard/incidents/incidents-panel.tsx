@@ -77,7 +77,7 @@ export function IncidentsPanel() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
           Incidents
         </h2>
         <Button

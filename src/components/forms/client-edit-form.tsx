@@ -187,7 +187,7 @@ export function ClientEditForm({ client, open, onOpenChange, onSuccess }: Props)
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Modifier le client</DialogTitle>
         </DialogHeader>
@@ -240,13 +240,13 @@ export function ClientEditForm({ client, open, onOpenChange, onSuccess }: Props)
 
           <div className="space-y-2">
             <Label htmlFor="edit-client-phone">Téléphone (optionnel)</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Controller
                 control={form.control}
                 name="phoneCountryCode"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-12 w-[190px]">
+                    <SelectTrigger className="h-12 w-full sm:max-w-[220px]">
                       <SelectValue placeholder="Code pays" />
                     </SelectTrigger>
                     <SelectContent>

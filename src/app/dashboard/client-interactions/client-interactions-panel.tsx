@@ -42,7 +42,9 @@ export function ClientInteractionsPanel() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Interaction client</h2>
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
+          Interaction client
+        </h2>
       </div>
       <ClientInteractionForm onSuccess={() => void utils.capture.listMyRecentInteractions.invalidate()} />
 

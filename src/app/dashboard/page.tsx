@@ -4,7 +4,7 @@ export default async function DashboardPage() {
   const dbUser = await getDashboardUser();
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
         Bonjour, {dbUser.name}
       </h2>

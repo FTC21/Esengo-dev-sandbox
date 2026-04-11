@@ -148,7 +148,7 @@ export function TaskModificationForm({ task, open, onOpenChange, onSuccess }: Pr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Modifier la tâche</DialogTitle>
         </DialogHeader>
@@ -269,7 +269,7 @@ export function TaskModificationForm({ task, open, onOpenChange, onSuccess }: Pr
               name="dueDate"
               render={({ field }) => (
                 <Popover>
-                  <PopoverTrigger>
+                  <PopoverTrigger className="w-full">
                     <div className="flex h-12 w-full cursor-pointer items-center justify-start rounded-md border border-input bg-background px-3 text-left text-sm font-normal hover:bg-accent hover:text-accent-foreground">
                       {field.value
                         ? new Date(`${field.value}T00:00:00`).toLocaleDateString("fr-FR")
@@ -367,11 +367,16 @@ export function TaskModificationForm({ task, open, onOpenChange, onSuccess }: Pr
             />
           </div>
 
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="h-12 flex-1" onClick={() => onOpenChange(false)}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 w-full sm:flex-1"
+              onClick={() => onOpenChange(false)}
+            >
               Annuler
             </Button>
-            <Button type="submit" className="h-12 flex-1" disabled={updateTask.isPending}>
+            <Button type="submit" className="h-12 w-full sm:flex-1" disabled={updateTask.isPending}>
               {updateTask.isPending ? (
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />

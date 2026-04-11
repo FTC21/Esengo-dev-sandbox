@@ -194,16 +194,16 @@ export function LeadQualificationForm({ leadId, leadStatus, onSuccess }: Props) 
                 placeholder="Décrivez brièvement les critères..."
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
                 disabled={isPending}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -216,7 +216,7 @@ export function LeadQualificationForm({ leadId, leadStatus, onSuccess }: Props) 
             <div className="space-y-2">
               <label className="text-sm">Raison de disqualification *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 value={disqualificationReason}
                 onChange={(event) => setDisqualificationReason(event.target.value)}
                 placeholder="Raison..."
@@ -230,16 +230,16 @@ export function LeadQualificationForm({ leadId, leadStatus, onSuccess }: Props) 
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
                 disabled={isPending}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>

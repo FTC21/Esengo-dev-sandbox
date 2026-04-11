@@ -60,7 +60,9 @@ export function ClientsPanel() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Clients</h2>
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
+          Clients
+        </h2>
         <Button
           type="button"
           className="h-12 w-full sm:w-auto"
@@ -106,7 +108,7 @@ export function ClientsPanel() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10"
+                      className="h-12 w-full sm:w-auto"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -119,10 +121,10 @@ export function ClientsPanel() {
                 </div>
               </div>
               {client.phone ? (
-                <p className="text-sm text-muted-foreground">{client.phone}</p>
+                <p className="break-words text-sm text-muted-foreground">{client.phone}</p>
               ) : null}
               {client.email ? (
-                <p className="text-sm text-muted-foreground">{client.email}</p>
+                <p className="break-words text-sm text-muted-foreground">{client.email}</p>
               ) : null}
             </CardContent>
           </Card>

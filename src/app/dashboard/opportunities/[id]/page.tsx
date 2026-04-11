@@ -56,11 +56,11 @@ export default function OpportunityDetailPage({ params }: { params: Promise<{ id
   const currency = opp?.currency?.handle ?? "XOF";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Link
           href="/dashboard/opportunities"
-          className={cn(buttonVariants({ variant: "outline" }), "h-12")}
+          className={cn(buttonVariants({ variant: "outline" }), "h-12 w-full justify-center sm:w-auto")}
         >
           Retour aux opportunités
         </Link>
@@ -96,39 +96,39 @@ export default function OpportunityDetailPage({ params }: { params: Promise<{ id
             </div>
 
             <div className="grid gap-2">
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Client: <span className="text-foreground">{opp.client?.name ?? "—"}</span>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Account manager: <span className="text-foreground">{opp.accountManager?.name ?? "—"}</span>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Département: <span className="text-foreground">{opp.department?.name ?? "—"}</span>
               </p>
               {typeof opp.estimatedValue === "number" ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Valeur estimée: <span className="text-foreground">{formatCurrency(opp.estimatedValue, currency)}</span>
                 </p>
               ) : null}
               {typeof opp.proposalValue === "number" ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Valeur de proposition: <span className="text-foreground">{formatCurrency(opp.proposalValue, currency)}</span>
                 </p>
               ) : null}
               {typeof opp.finalDealValue === "number" ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Valeur finale: <span className="text-foreground">{formatCurrency(opp.finalDealValue, currency)}</span>
                 </p>
               ) : null}
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Devise: <span className="text-foreground">{currency}</span>
               </p>
               {opp.status === "closed_lost" && opp.lossReason ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Raison de perte: <span className="text-foreground">{opp.lossReason}</span>
                 </p>
               ) : null}
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Créé le: <span className="text-foreground">{formatDate(opp.createdAt)}</span>
               </p>
             </div>

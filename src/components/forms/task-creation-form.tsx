@@ -149,7 +149,7 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
               id="title"
               autoFocus
               maxLength={200}
-              className="h-12"
+              className="h-12 w-full"
               {...form.register("title")}
             />
             {form.formState.errors.title ? (
@@ -303,7 +303,7 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
                   type="number"
                   min={1}
                   step={1}
-                  className="h-12"
+                  className="h-12 w-full"
                   value={field.value ?? ""}
                   onChange={(event) => {
                     const value = event.target.value;

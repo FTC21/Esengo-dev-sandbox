@@ -232,7 +232,7 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
             <div className="space-y-2">
               <label className="text-sm">Raison de la pause *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 value={pauseReason}
                 onChange={(event) => setPauseReason(event.target.value)}
                 placeholder="Raison..."
@@ -246,11 +246,15 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" className="h-12 flex-1" onClick={() => setSelectedAction(null)}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="outline"
+                className="h-12 w-full sm:flex-1"
+                onClick={() => setSelectedAction(null)}
+              >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -263,7 +267,7 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
             <div className="space-y-2">
               <label className="text-sm">Raison du blocage *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 value={blockedReason}
                 onChange={(event) => setBlockedReason(event.target.value)}
                 placeholder="Raison..."
@@ -277,11 +281,15 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" className="h-12 flex-1" onClick={() => setSelectedAction(null)}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="outline"
+                className="h-12 w-full sm:flex-1"
+                onClick={() => setSelectedAction(null)}
+              >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -294,7 +302,7 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
             <div className="space-y-2">
               <label className="text-sm">Temps réel (minutes)</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 type="number"
                 value={actualTimeMinutes ?? ""}
                 onChange={(event) =>
@@ -309,7 +317,7 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
                 onValueChange={(value) => setQualityRating(Number(value))}
                 value={qualityRating?.toString() ?? ""}
               >
-                <SelectTrigger className="h-12">
+                <SelectTrigger className="h-12 w-full">
                   <SelectValue placeholder="Évaluation..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -329,11 +337,15 @@ export function TaskExecutionForm({ taskId, taskStatus, onSuccess }: Props) {
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" className="h-12 flex-1" onClick={() => setSelectedAction(null)}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="outline"
+                className="h-12 w-full sm:flex-1"
+                onClick={() => setSelectedAction(null)}
+              >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>

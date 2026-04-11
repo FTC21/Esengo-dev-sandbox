@@ -21,7 +21,9 @@ export function AssetUsagePanel() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Utilisation d&apos;actifs</h2>
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
+          Utilisation d&apos;actifs
+        </h2>
       </div>
 
       <AssetUsageForm onSuccess={() => void utils.capture.listMyRecentAssetUsage.invalidate()} />

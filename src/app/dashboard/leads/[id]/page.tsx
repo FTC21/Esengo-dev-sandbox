@@ -103,7 +103,7 @@ function QualifiedLeadCreateOpportunityCard({
           <Input
             id="opp-estimated-value"
             type="number"
-            className="h-12"
+            className="h-12 w-full"
             value={oppEstimatedValue ?? ""}
             onChange={(e) => {
               const raw = e.target.value;
@@ -177,11 +177,11 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
   const lead = leadQuery.data;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Link
           href="/dashboard/leads"
-          className={cn(buttonVariants({ variant: "outline" }), "h-12")}
+          className={cn(buttonVariants({ variant: "outline" }), "h-12 w-full justify-center sm:w-auto")}
         >
           Retour aux prospects
         </Link>
@@ -217,31 +217,31 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
             </div>
 
             <div className="grid gap-2">
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Client: <span className="text-foreground">{lead.client?.name ?? "Nouveau prospect"}</span>
               </p>
               {typeof lead.estimatedDealValue === "number" ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Valeur estimée: <span className="text-foreground">{formatXof(lead.estimatedDealValue)}</span>
                 </p>
               ) : null}
               {typeof lead.probability === "number" ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Probabilité: <span className="text-foreground">{lead.probability}%</span>
                 </p>
               ) : null}
               {lead.notes ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Notes: <span className="text-foreground">{lead.notes}</span>
                 </p>
               ) : null}
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Département: <span className="text-foreground">{lead.department?.name ?? "—"}</span>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Créé par: <span className="text-foreground">{lead.createdByUser?.name ?? "—"}</span>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Créé le: <span className="text-foreground">{formatDate(lead.createdAt)}</span>
               </p>
             </div>

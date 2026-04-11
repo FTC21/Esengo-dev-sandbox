@@ -35,7 +35,9 @@ export function TasksPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Tâches</h2>
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
+          Tâches
+        </h2>
         <Button
           type="button"
           onClick={() => setIsFormVisible((prev) => !prev)}
@@ -60,7 +62,7 @@ export function TasksPanel() {
             <Card className="cursor-pointer transition-colors hover:bg-accent/50">
               <CardHeader className="pb-2">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <CardTitle className="text-base font-semibold">{task.title}</CardTitle>
+                  <CardTitle className="min-w-0 break-words text-base font-semibold">{task.title}</CardTitle>
                   <span
                     className={`rounded-full px-2 py-1 text-xs font-medium ${
                       statusColorMap[task.status] ?? "bg-gray-100 text-gray-800"

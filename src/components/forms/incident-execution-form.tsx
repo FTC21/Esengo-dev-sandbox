@@ -325,15 +325,15 @@ export function IncidentExecutionForm({
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -346,28 +346,28 @@ export function IncidentExecutionForm({
             <div className="space-y-2">
               <label className="text-sm">Raison de blocage *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 value={blockedReasonCategory}
                 onChange={(event) => setBlockedReasonCategory(event.target.value)}
                 placeholder="Raison..."
               />
             </div>
-            <div className="flex items-center justify-between rounded-md border p-3">
+            <div className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
               <label className="text-sm">Escalade requise</label>
               <Switch
                 checked={escalationRequired}
                 onCheckedChange={setEscalationRequired}
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -388,7 +388,7 @@ export function IncidentExecutionForm({
             <div className="space-y-2">
               <label className="text-sm">Perte estimee XOF</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 type="number"
                 value={estimatedLossValue ?? ""}
                 onChange={(event) => {
@@ -403,15 +403,15 @@ export function IncidentExecutionForm({
                 placeholder="0"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -431,7 +431,7 @@ export function IncidentExecutionForm({
                 }
                 value={closureValidationStatus}
               >
-                <SelectTrigger className="h-12">
+                <SelectTrigger className="h-12 w-full">
                   <SelectValue placeholder="Choisir..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -440,15 +440,15 @@ export function IncidentExecutionForm({
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -466,15 +466,15 @@ export function IncidentExecutionForm({
                 placeholder="Motif..."
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>

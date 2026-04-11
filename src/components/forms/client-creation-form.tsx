@@ -135,7 +135,7 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
         <CardTitle className="text-lg">Nouveau client</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[375px] space-y-4">
+        <form onSubmit={handleSubmit} className="mx-auto w-full space-y-4">
           {feedback ? (
             <div
               className={`rounded-lg border p-4 text-sm font-medium ${
@@ -197,13 +197,13 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="client-phone">Téléphone</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Controller
                 control={form.control}
                 name="phoneCountryCode"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-12 w-[190px]">
+                    <SelectTrigger className="h-12 w-full sm:max-w-[220px]">
                       <SelectValue placeholder="Code pays" />
                     </SelectTrigger>
                     <SelectContent>

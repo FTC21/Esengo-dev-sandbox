@@ -3,27 +3,11 @@
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const ROUTE_TITLES: Record<string, string> = {
-  "/dashboard": "Tableau de bord",
-  "/dashboard/tasks": "Tâches",
-  "/dashboard/leads": "Prospects",
-  "/dashboard/opportunities": "Opportunités",
-  "/dashboard/clients": "Clients",
-  "/dashboard/sites": "Biens immobiliers",
-  "/dashboard/incidents": "Incidents",
-  "/dashboard/alerts": "Alertes",
-  "/dashboard/profile": "Mon profil",
-};
-
-function titleForPath(pathname: string): string {
-  const normalized = pathname.replace(/\/$/, "") || "/dashboard";
-  return ROUTE_TITLES[normalized] ?? "Tableau de bord";
-}
+import { getDashboardRouteTitle } from "@/lib/dashboard-route-title";
 
 export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
-  const title = titleForPath(pathname ?? "/dashboard");
+  const title = getDashboardRouteTitle(pathname ?? "/dashboard");
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">

@@ -68,7 +68,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
 
   if (incidentQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="h-10 w-44 animate-pulse rounded-md bg-muted" />
         <Card>
           <CardHeader className="space-y-2">
@@ -87,7 +87,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
 
   if (incidentQuery.isError || !incidentQuery.data) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <Link href="/dashboard/incidents" className="block w-full sm:w-auto">
           <Button variant="outline" className="h-12 w-full sm:w-auto">
             Retour aux incidents
@@ -107,10 +107,10 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
   const incident = incidentQuery.data;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <Link href="/dashboard/incidents" className="block">
-          <Button variant="outline" className="h-12">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Link href="/dashboard/incidents" className="block w-full sm:w-auto">
+          <Button variant="outline" className="h-12 w-full sm:w-auto">
             Retour aux incidents
           </Button>
         </Link>
@@ -119,7 +119,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <CardTitle className="text-2xl font-semibold">
+            <CardTitle className="break-words text-2xl font-semibold">
               Detail de l&apos;incident
             </CardTitle>
             <div className="flex flex-wrap gap-2">
@@ -141,25 +141,25 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>
+          <p className="break-words">
             <span className="font-medium">Description:</span> {incident.description}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Categorie:</span>{" "}
             {formatCategoryLabel(incident.category)}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Departement:</span>{" "}
             {incident.department?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Equipe:</span> {incident.team?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Signale par:</span>{" "}
             {incident.reportedByUser?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Cree le:</span> {formatDate(incident.createdAt)}
           </p>
         </CardContent>

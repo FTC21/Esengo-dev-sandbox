@@ -58,7 +58,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
   if (taskQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="h-10 w-32 animate-pulse rounded-md bg-muted" />
         <Card>
           <CardHeader className="space-y-2">
@@ -77,7 +77,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
   if (taskQuery.isError || !taskQuery.data) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <Link href="/dashboard/tasks" className="block w-full sm:w-auto">
           <Button variant="outline" className="h-12 w-full sm:w-auto">
             Retour aux taches
@@ -100,15 +100,19 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
     formatCategoryLabel(task.category);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <Link href="/dashboard/tasks" className="block">
-          <Button variant="outline" className="h-12">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Link href="/dashboard/tasks" className="block w-full sm:w-auto">
+          <Button variant="outline" className="h-12 w-full sm:w-auto">
             Retour aux taches
           </Button>
         </Link>
         {task.status !== "completed" && task.status !== "cancelled" ? (
-          <Button variant="outline" className="h-12" onClick={() => setIsModifyOpen(true)}>
+          <Button
+            variant="outline"
+            className="h-12 w-full sm:w-auto"
+            onClick={() => setIsModifyOpen(true)}
+          >
             Modifier
           </Button>
         ) : null}
@@ -117,7 +121,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <CardTitle className="text-2xl font-semibold">{task.title}</CardTitle>
+            <CardTitle className="break-words text-2xl font-semibold">{task.title}</CardTitle>
             <span
               className={`w-fit rounded-full px-2 py-1 text-xs font-medium ${
                 statusColorMap[task.status] ?? "bg-gray-100 text-gray-800"
@@ -128,31 +132,31 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>
+          <p className="break-words">
             <span className="font-medium">Description:</span> {task.description || "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Priorite:</span> {task.priority?.labelFr ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Categorie:</span> {categoryLabel}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Assigne a:</span> {task.assignedUser?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Echeance:</span> {formatDate(task.dueDate)}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Departement:</span> {task.department?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Equipe:</span> {task.team?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Creee par:</span> {task.createdByUser?.name ?? "-"}
           </p>
-          <p>
+          <p className="break-words">
             <span className="font-medium">Creee le:</span> {formatDate(task.createdAt)}
           </p>
         </CardContent>

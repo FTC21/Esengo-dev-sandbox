@@ -143,7 +143,7 @@ export function SiteCreationForm({ onSuccess }: SiteCreationFormProps) {
         <CardTitle className="text-lg">Nouveau bien</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[375px] space-y-4">
+        <form onSubmit={handleSubmit} className="mx-auto w-full space-y-4">
           {feedback ? (
             <div
               className={`rounded-lg border p-4 text-sm font-medium ${

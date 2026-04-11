@@ -59,7 +59,9 @@ export function OpportunitiesPanel() {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Opportunités</h2>
+        <h2 className="hidden text-2xl font-semibold tracking-tight text-foreground md:block">
+          Opportunités
+        </h2>
       </div>
 
       {opportunitiesQuery.isLoading ? (

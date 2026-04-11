@@ -251,7 +251,7 @@ export function OpportunityExecutionForm({
             <div className="space-y-2">
               <label className="text-sm">Valeur de la proposition (XOF) *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 type="number"
                 step={1}
                 min={1}
@@ -268,16 +268,16 @@ export function OpportunityExecutionForm({
                 placeholder="0"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
                 disabled={isPending}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -290,7 +290,7 @@ export function OpportunityExecutionForm({
             <div className="space-y-2">
               <label className="text-sm">Valeur finale (XOF) *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 type="number"
                 step={1}
                 min={1}
@@ -307,16 +307,16 @@ export function OpportunityExecutionForm({
                 placeholder="0"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
                 disabled={isPending}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>
@@ -329,7 +329,7 @@ export function OpportunityExecutionForm({
             <div className="space-y-2">
               <label className="text-sm">Raison de la perte *</label>
               <Input
-                className="h-12"
+                className="h-12 w-full"
                 value={lossReason}
                 onChange={(event) => setLossReason(event.target.value)}
                 placeholder="Raison..."
@@ -343,16 +343,16 @@ export function OpportunityExecutionForm({
                 placeholder="Notes..."
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
-                className="h-12 flex-1"
+                className="h-12 w-full sm:flex-1"
                 onClick={() => setSelectedAction(null)}
                 disabled={isPending}
               >
                 Annuler
               </Button>
-              <Button className="h-12 flex-1" onClick={handleConfirm} disabled={isPending}>
+              <Button className="h-12 w-full sm:flex-1" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? "Traitement..." : "Confirmer"}
               </Button>
             </div>

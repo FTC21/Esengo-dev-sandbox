@@ -79,7 +79,7 @@ export function TaskReopenForm({ taskId, open, onOpenChange, onSuccess }: Props)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Réouvrir la tâche</DialogTitle>
         </DialogHeader>
@@ -124,11 +124,16 @@ export function TaskReopenForm({ taskId, open, onOpenChange, onSuccess }: Props)
             ) : null}
           </div>
 
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="h-12 flex-1" onClick={() => onOpenChange(false)}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 w-full sm:flex-1"
+              onClick={() => onOpenChange(false)}
+            >
               Annuler
             </Button>
-            <Button type="submit" className="h-12 flex-1" disabled={mutation.isPending}>
+            <Button type="submit" className="h-12 w-full sm:flex-1" disabled={mutation.isPending}>
               {mutation.isPending ? (
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />

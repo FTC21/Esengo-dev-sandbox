@@ -127,7 +127,7 @@ export function SiteEditForm({ site, open, onOpenChange, onSuccess }: Props) {
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Modifier le bien</DialogTitle>
         </DialogHeader>
