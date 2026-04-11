@@ -96,39 +96,39 @@ export default function OpportunityDetailPage({ params }: { params: Promise<{ id
             </div>
 
             <div className="grid gap-2">
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Client: <span className="text-foreground">{opp.client?.name ?? "—"}</span>
               </p>
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Account manager: <span className="text-foreground">{opp.accountManager?.name ?? "—"}</span>
               </p>
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Département: <span className="text-foreground">{opp.department?.name ?? "—"}</span>
               </p>
               {typeof opp.estimatedValue === "number" ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Valeur estimée: <span className="text-foreground">{formatCurrency(opp.estimatedValue, currency)}</span>
                 </p>
               ) : null}
               {typeof opp.proposalValue === "number" ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Valeur de proposition: <span className="text-foreground">{formatCurrency(opp.proposalValue, currency)}</span>
                 </p>
               ) : null}
               {typeof opp.finalDealValue === "number" ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Valeur finale: <span className="text-foreground">{formatCurrency(opp.finalDealValue, currency)}</span>
                 </p>
               ) : null}
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Devise: <span className="text-foreground">{currency}</span>
               </p>
               {opp.status === "closed_lost" && opp.lossReason ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Raison de perte: <span className="text-foreground">{opp.lossReason}</span>
                 </p>
               ) : null}
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Créé le: <span className="text-foreground">{formatDate(opp.createdAt)}</span>
               </p>
             </div>

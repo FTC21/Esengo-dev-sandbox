@@ -119,7 +119,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <CardTitle className="break-words text-2xl font-semibold">
+            <CardTitle className="wrap-break-word text-2xl font-semibold">
               Detail de l&apos;incident
             </CardTitle>
             <div className="flex flex-wrap gap-2">
@@ -141,25 +141,25 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Description:</span> {incident.description}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Categorie:</span>{" "}
             {formatCategoryLabel(incident.category)}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Departement:</span>{" "}
             {incident.department?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Equipe:</span> {incident.team?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Signale par:</span>{" "}
             {incident.reportedByUser?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Cree le:</span> {formatDate(incident.createdAt)}
           </p>
         </CardContent>

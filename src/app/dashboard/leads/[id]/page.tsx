@@ -217,31 +217,31 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
             </div>
 
             <div className="grid gap-2">
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Client: <span className="text-foreground">{lead.client?.name ?? "Nouveau prospect"}</span>
               </p>
               {typeof lead.estimatedDealValue === "number" ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Valeur estimée: <span className="text-foreground">{formatXof(lead.estimatedDealValue)}</span>
                 </p>
               ) : null}
               {typeof lead.probability === "number" ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Probabilité: <span className="text-foreground">{lead.probability}%</span>
                 </p>
               ) : null}
               {lead.notes ? (
-                <p className="break-words text-sm text-muted-foreground">
+                <p className="wrap-break-word text-sm text-muted-foreground">
                   Notes: <span className="text-foreground">{lead.notes}</span>
                 </p>
               ) : null}
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Département: <span className="text-foreground">{lead.department?.name ?? "—"}</span>
               </p>
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Créé par: <span className="text-foreground">{lead.createdByUser?.name ?? "—"}</span>
               </p>
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Créé le: <span className="text-foreground">{formatDate(lead.createdAt)}</span>
               </p>
             </div>

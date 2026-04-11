@@ -121,7 +121,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <CardTitle className="break-words text-2xl font-semibold">{task.title}</CardTitle>
+            <CardTitle className="wrap-break-word text-2xl font-semibold">{task.title}</CardTitle>
             <span
               className={`w-fit rounded-full px-2 py-1 text-xs font-medium ${
                 statusColorMap[task.status] ?? "bg-gray-100 text-gray-800"
@@ -132,31 +132,31 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Description:</span> {task.description || "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Priorite:</span> {task.priority?.labelFr ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Categorie:</span> {categoryLabel}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Assigne a:</span> {task.assignedUser?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Echeance:</span> {formatDate(task.dueDate)}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Departement:</span> {task.department?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Equipe:</span> {task.team?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Creee par:</span> {task.createdByUser?.name ?? "-"}
           </p>
-          <p className="break-words">
+          <p className="wrap-break-word">
             <span className="font-medium">Creee le:</span> {formatDate(task.createdAt)}
           </p>
         </CardContent>

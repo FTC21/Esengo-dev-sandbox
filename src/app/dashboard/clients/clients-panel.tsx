@@ -121,10 +121,10 @@ export function ClientsPanel() {
                 </div>
               </div>
               {client.phone ? (
-                <p className="break-words text-sm text-muted-foreground">{client.phone}</p>
+                <p className="wrap-break-word text-sm text-muted-foreground">{client.phone}</p>
               ) : null}
               {client.email ? (
-                <p className="break-words text-sm text-muted-foreground">{client.email}</p>
+                <p className="wrap-break-word text-sm text-muted-foreground">{client.email}</p>
               ) : null}
             </CardContent>
           </Card>
