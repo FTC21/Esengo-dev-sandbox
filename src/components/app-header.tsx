@@ -12,6 +12,8 @@ const ROUTE_TITLES: Record<string, string> = {
   "/dashboard/clients": "Clients",
   "/dashboard/sites": "Biens immobiliers",
   "/dashboard/incidents": "Incidents",
+  "/dashboard/alerts": "Alertes",
+  "/dashboard/profile": "Mon profil",
 };
 
 function titleForPath(pathname: string): string {
