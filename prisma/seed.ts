@@ -574,47 +574,190 @@ async function seedWorkflowTemplates() {
     },
   });
 
-  const templates = [
-    {
+  await prisma.workflowTemplate.upsert({
+    where: { handle: "wf_lead_qualification" },
+    update: {},
+    create: {
       handle: "wf_lead_qualification",
-      labelFr: "Qualification de prospect",
-      labelEn: "Lead Qualification",
+      labelFr: "Qualification de prospects",
+      labelEn: "Lead Qualification Pipeline",
       entityType: EntityType.lead,
-      statesJson: ["created", "qualified", "disqualified"],
+      isActive: true,
+      statesJson: [
+        {
+          handle: "state_lead_captured",
+          labelFr: "Lead capture",
+          stateType: "initial",
+          isFinal: false,
+        },
+        {
+          handle: "state_lead_under_review",
+          labelFr: "Lead en evaluation",
+          stateType: "active",
+          isFinal: false,
+        },
+        {
+          handle: "state_lead_qualified",
+          labelFr: "Lead qualifie",
+          stateType: "resolved",
+          isFinal: false,
+        },
+        {
+          handle: "state_lead_disqualified",
+          labelFr: "Lead disqualifie",
+          stateType: "final",
+          isFinal: false,
+        },
+      ],
       transitionsJson: [
-        { from: "created", to: "qualified" },
-        { from: "created", to: "disqualified" },
+        {
+          handle: "transition_capture_lead",
+          fromState: null,
+          toState: "state_lead_captured",
+          triggerEvent: "lead_created",
+          executionModality: "manual_transition",
+          guardConditions: [],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_start_review",
+          fromState: "state_lead_captured",
+          toState: "state_lead_under_review",
+          triggerEvent: "client_interaction_logged",
+          executionModality: "manual_transition",
+          guardConditions: ["require_lead_linkage"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_qualify_lead",
+          fromState: "state_lead_under_review",
+          toState: "state_lead_qualified",
+          triggerEvent: "lead_qualified",
+          executionModality: "manual_transition",
+          guardConditions: ["require_qualification_criteria"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_disqualify_lead",
+          fromState: "state_lead_under_review",
+          toState: "state_lead_disqualified",
+          triggerEvent: "lead_disqualified",
+          executionModality: "manual_transition",
+          guardConditions: ["require_disqualification_reason"],
+          permissionRequirements: [],
+        },
       ],
     },
-    {
+  });
+
+  await prisma.workflowTemplate.upsert({
+    where: { handle: "wf_opportunity_pipeline" },
+    update: {},
+    create: {
       handle: "wf_opportunity_pipeline",
       labelFr: "Pipeline commercial",
-      labelEn: "Commercial Pipeline",
+      labelEn: "Opportunity Pipeline",
       entityType: EntityType.opportunity,
+      isActive: true,
       statesJson: [
-        "evaluation",
-        "proposal",
-        "negotiation",
-        "closed_won",
-        "closed_lost",
+        {
+          handle: "state_opportunity_evaluation",
+          labelFr: "Evaluation",
+          stateType: "initial",
+          isFinal: false,
+        },
+        {
+          handle: "state_opportunity_proposal",
+          labelFr: "Proposition",
+          stateType: "active",
+          isFinal: false,
+        },
+        {
+          handle: "state_opportunity_negotiation",
+          labelFr: "Negociation",
+          stateType: "active",
+          isFinal: false,
+        },
+        {
+          handle: "state_opportunity_closed_won",
+          labelFr: "Gagne",
+          stateType: "resolved",
+          isFinal: false,
+        },
+        {
+          handle: "state_opportunity_closed_lost",
+          labelFr: "Perdu",
+          stateType: "final",
+          isFinal: false,
+        },
       ],
       transitionsJson: [
-        { from: "evaluation", to: "proposal" },
-        { from: "proposal", to: "negotiation" },
-        { from: "negotiation", to: "closed_won" },
-        { from: "negotiation", to: "closed_lost" },
-        { from: "proposal", to: "closed_lost" },
+        {
+          handle: "transition_start_evaluation",
+          fromState: null,
+          toState: "state_opportunity_evaluation",
+          triggerEvent: "opportunity_evaluation_started",
+          executionModality: "manual_transition",
+          guardConditions: ["require_exclusive_qualified_lead"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_submit_proposal",
+          fromState: "state_opportunity_evaluation",
+          toState: "state_opportunity_proposal",
+          triggerEvent: "opportunity_proposal_submitted",
+          executionModality: "manual_transition",
+          guardConditions: ["require_estimated_deal_value"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_start_negotiation",
+          fromState: "state_opportunity_proposal",
+          toState: "state_opportunity_negotiation",
+          triggerEvent: "opportunity_negotiation_started",
+          executionModality: "manual_transition",
+          guardConditions: [],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_close_won",
+          fromState: "state_opportunity_negotiation",
+          toState: "state_opportunity_closed_won",
+          triggerEvent: "opportunity_closed_won",
+          executionModality: "manual_transition",
+          guardConditions: ["require_final_deal_value"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_close_lost_from_eval",
+          fromState: "state_opportunity_evaluation",
+          toState: "state_opportunity_closed_lost",
+          triggerEvent: "opportunity_closed_lost",
+          executionModality: "manual_transition",
+          guardConditions: ["require_structured_loss"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_close_lost_from_proposal",
+          fromState: "state_opportunity_proposal",
+          toState: "state_opportunity_closed_lost",
+          triggerEvent: "opportunity_closed_lost",
+          executionModality: "manual_transition",
+          guardConditions: ["require_structured_loss"],
+          permissionRequirements: [],
+        },
+        {
+          handle: "transition_close_lost_from_negotiation",
+          fromState: "state_opportunity_negotiation",
+          toState: "state_opportunity_closed_lost",
+          triggerEvent: "opportunity_closed_lost",
+          executionModality: "manual_transition",
+          guardConditions: ["require_structured_loss"],
+          permissionRequirements: [],
+        },
       ],
     },
-  ];
-
-  for (const t of templates) {
-    await prisma.workflowTemplate.upsert({
-      where: { handle: t.handle },
-      update: {},
-      create: t,
-    });
-  }
+  });
 
   console.log("✅ Step 3: Workflow templates seeded (4 templates).");
 }
@@ -1845,6 +1988,12 @@ async function seedEntityRecords() {
   const wfIncident = await prisma.workflowTemplate.findUniqueOrThrow({
     where: { handle: "wf_incident_standard" },
   });
+  const wfLeadQualification = await prisma.workflowTemplate.findUniqueOrThrow({
+    where: { handle: "wf_lead_qualification" },
+  });
+  const wfOpportunityPipeline = await prisma.workflowTemplate.findUniqueOrThrow({
+    where: { handle: "wf_opportunity_pipeline" },
+  });
 
   // Clients
   const clients = await prisma.client.findMany();
@@ -2107,6 +2256,22 @@ async function seedEntityRecords() {
       estimatedValue: 350000000,
       status: "evaluation",
     },
+  });
+
+  await prisma.lead.updateMany({
+    where: {
+      organizationId: { in: [alpha.id, beta.id] },
+      workflowTemplateId: null,
+    },
+    data: { workflowTemplateId: wfLeadQualification.id },
+  });
+
+  await prisma.opportunity.updateMany({
+    where: {
+      organizationId: { in: [alpha.id, beta.id] },
+      workflowTemplateId: null,
+    },
+    data: { workflowTemplateId: wfOpportunityPipeline.id },
   });
 
   await prisma.opportunity.create({

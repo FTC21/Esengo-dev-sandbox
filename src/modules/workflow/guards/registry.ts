@@ -21,6 +21,15 @@ import {
   requireResolutionSummary,
   verifyIncidentBlockerResolution,
 } from "./incident-guards";
+import {
+  requireDisqualificationReason,
+  requireEstimatedDealValue,
+  requireExclusiveQualifiedLead,
+  requireFinalDealValue,
+  requireLeadLinkage,
+  requireQualificationCriteria,
+  requireStructuredLoss,
+} from "./commercial-guards";
 
 export const GUARD_REGISTRY: Record<string, GuardFunction> = {
   // -- TASK GUARDS (§4.2) --
@@ -33,7 +42,14 @@ export const GUARD_REGISTRY: Record<string, GuardFunction> = {
   require_closure_validation: requireClosureValidation,
   verify_incident_blocker_resolution: verifyIncidentBlockerResolution,
 
-  // -- COMMERCIAL GUARDS (§4.4) — will be populated in Prompt S2-C --
+  // -- COMMERCIAL GUARDS (§4.4) --
+  require_lead_linkage: requireLeadLinkage,
+  require_qualification_criteria: requireQualificationCriteria,
+  require_disqualification_reason: requireDisqualificationReason,
+  require_exclusive_qualified_lead: requireExclusiveQualifiedLead,
+  require_estimated_deal_value: requireEstimatedDealValue,
+  require_final_deal_value: requireFinalDealValue,
+  require_structured_loss: requireStructuredLoss,
 
   // NOTE: When entity-specific guards are added in S2-B/S2-C, consider
   // creating a GuardHandle enum (similar to PermissionHandle) in
