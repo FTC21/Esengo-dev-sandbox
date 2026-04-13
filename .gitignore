@@ -24,6 +24,11 @@
 .DS_Store
 *.pem
 
+# Cursor IDE — ignore local workspace data; keep `.cursor/rules/` versioned for the team
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -45,3 +50,4 @@ next-env.d.ts
 # temp files
 z_temp_cursor_agent_prompt.md
 z_dev_credentials.md
+z_functional_test_plan.md

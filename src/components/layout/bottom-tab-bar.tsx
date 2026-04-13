@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CaptureActionSheet } from "@/components/layout/capture-action-sheet";
+import { getPendingCount } from "@/lib/retry-queue";
 
 type TabItem =
   | { isCapture: true }
@@ -38,6 +39,14 @@ export function BottomTabBar() {
   const pathname = usePathname() ?? "/dashboard";
   const normalizedPath = normalizePath(pathname);
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
+  const [pendingSync, setPendingSync] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPendingSync(getPendingCount());
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <>
@@ -80,7 +89,18 @@ export function BottomTabBar() {
                     : "text-muted-foreground"
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden />
+                {route === "/dashboard/profile" ? (
+                  <div className="relative">
+                    <Icon className="h-5 w-5" aria-hidden />
+                    {pendingSync > 0 && (
+                      <span className="absolute -top-1.5 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                        {pendingSync}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <Icon className="h-5 w-5" aria-hidden />
+                )}
                 <span>{label}</span>
               </Link>
             );

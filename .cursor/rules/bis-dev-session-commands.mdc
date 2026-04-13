@@ -1,0 +1,67 @@
+---
+description: Slash-style dev session commands (/start, /save, /endsession) for Supabase and git
+alwaysApply: true
+---
+
+# BIS Platform — Cursor session commands
+
+When the user message starts with **/start**, **/save**, or **/endsession** (optionally with arguments), treat it as the corresponding command below. Execute using the project shell (Windows: `npx.cmd` as given). Report the outcome of each step in French or English to match the user’s language if obvious; otherwise English.
+
+---
+
+## `/start` — Start development environment
+
+Run in order:
+
+1. `npx.cmd supabase stop --no-backup`
+2. `npx.cmd supabase start`
+3. `pnpm dev` (run as a long-running dev server; use background mode if the tool supports it so the session stays usable)
+
+After steps 1–2, confirm from terminal output that Supabase reported a healthy start (API URL, Studio URL, etc.). After step 3, confirm the dev server is listening (e.g. “Ready” / local URL).
+
+If **step 2** fails, retry once: `npx.cmd supabase stop --no-backup` then `npx.cmd supabase start` again.
+
+Summarize: Supabase stop → Supabase start → Next dev — each OK or error.
+
+---
+
+## `/save` — Git commit and push
+
+Parse the rest of the user message as the commit message (trimmed). If there is **no** message after `/save`, ask what changed and propose a message using the convention below.
+
+Then run from the repository root:
+
+1. `git add .`
+2. `git commit -m "<message>"`
+3. `git push origin main`
+
+**Commit message convention** (mandatory when authoring or suggesting messages):
+
+- New features: `Added §X.X - <description>`
+- Bug fixes: `Fixed §X.X - <description>`
+- Small fixes: `Small Fixes §X.X - <description>`
+
+Examples:
+
+- `/save Added §3.4 - bottom tab bar with capture action sheet`
+- `/save Fixed §3.3 - email validation in client edit form`
+
+If `git commit` fails (e.g. nothing to commit), report the error and do not force an empty commit unless the user explicitly asks.
+
+---
+
+## `/endsession` — Stop everything
+
+1. **Next.js dev server**: If a dev server is running in a known terminal, stop it (equivalent to Ctrl+C). If the tool cannot send Ctrl+C, find and terminate the Node/Next process associated with this project’s `pnpm dev` (document what was done).
+2. Run: `npx.cmd supabase stop`
+3. Confirm from output that Supabase/Docker stack stopped.
+
+Final line to the user: **Session ended. Docker containers stopped. See you next time!**
+
+---
+
+## Notes for the agent
+
+- Prefer **pnpm** (project standard), not npm/yarn, for `pnpm dev`.
+- Do not skip **reporting status** for `/start` and `/endsession`.
+- `/save` must use the **exact** remote and branch `origin main` unless the user specifies otherwise in the same message.
