@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { inferRouterInputs } from "@trpc/server";
 import { CalendarIcon, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { api } from "@/lib/trpc";
+import type { AppRouter } from "@/server/trpc/router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
@@ -77,7 +79,7 @@ const clientInteractionFormSchema = z
     interactionSubject: z.string().max(200, "Le sujet ne peut pas depasser 200 caracteres.").optional(),
     interactionNotes: z.string().max(2000, "Les notes ne peuvent pas depasser 2000 caracteres.").optional(),
     sentimentScore: z.number().int().min(1).max(5).optional(),
-    followUpRequired: z.boolean().default(false),
+    followUpRequired: z.boolean(),
     followUpDate: z.string().optional(),
   })
   .superRefine((values, ctx) => {
@@ -102,6 +104,7 @@ const clientInteractionFormSchema = z
   });
 
 type ClientInteractionFormValues = z.infer<typeof clientInteractionFormSchema>;
+type SubmitClientInteractionInput = inferRouterInputs<AppRouter>["capture"]["submitClientInteraction"];
 
 export function ClientInteractionForm({ onSuccess }: ClientInteractionFormProps) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -158,7 +161,7 @@ export function ClientInteractionForm({ onSuccess }: ClientInteractionFormProps)
 
   const onSubmit = form.handleSubmit((data) => {
     setFeedback(null);
-    submitInteraction.mutate({
+    const payload: SubmitClientInteractionInput = {
       ...data,
       eventTimestamp: new Date().toISOString(),
       timezoneOffset: getTimezoneOffsetString(),
@@ -168,7 +171,8 @@ export function ClientInteractionForm({ onSuccess }: ClientInteractionFormProps)
       interactionNotes: data.interactionNotes || undefined,
       sentimentScore: data.sentimentScore || undefined,
       followUpDate: data.followUpRequired ? data.followUpDate : undefined,
-    });
+    };
+    submitInteraction.mutate(payload);
   });
 
   const isSubmitting = submitInteraction.isPending;

@@ -91,25 +91,23 @@ const clientEditFormSchema = updateClientSchema
       .union([z.literal(""), z.string().regex(/^\d+$/, { message: "Chiffres uniquement." })])
       .refine((value) => value === "" || value.length <= 20, {
         message: "Le numéro est trop long.",
-      })
-      .superRefine((value, ctx) => {
-        const parent = ctx.parent as { phoneCountryCode?: string } | undefined;
-        if (value === "") {
-          return;
-        }
-        if (parent?.phoneCountryCode === "+225" && value.length !== 10) {
-          ctx.addIssue({
-            code: "custom",
-            message: "Format attendu: 10 chiffres (Côte d'Ivoire).",
-          });
-        }
       }),
     email: z.union([
       z.literal(""),
       z.string().email({ message: "L'adresse e-mail est invalide." }),
     ]),
     notes: z.string().max(2000, "Les notes ne peuvent pas dépasser 2000 caractères.").optional(),
-  });
+  })
+  .refine(
+    (values) =>
+      values.phoneNationalNumber === "" ||
+      values.phoneCountryCode !== "+225" ||
+      values.phoneNationalNumber.length === 10,
+    {
+      path: ["phoneNationalNumber"],
+      message: "Format attendu: 10 chiffres (Côte d'Ivoire).",
+    },
+  );
 
 type ClientEditFormValues = z.infer<typeof clientEditFormSchema>;
 

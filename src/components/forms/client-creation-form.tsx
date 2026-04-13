@@ -47,22 +47,19 @@ const clientCreationFormSchema = z.object({
     .string()
     .min(1, { message: "Le numéro de téléphone est requis." })
     .regex(/^\d+$/, { message: "Chiffres uniquement." })
-    .refine((value) => value.length <= 20, { message: "Le numéro est trop long." })
-    .superRefine((value, ctx) => {
-      const parent = ctx.parent as { phoneCountryCode?: string } | undefined;
-      if (parent?.phoneCountryCode === "+225" && value.length !== 10) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Format attendu: 10 chiffres (Côte d'Ivoire).",
-        });
-      }
-    }),
+    .refine((value) => value.length <= 20, { message: "Le numéro est trop long." }),
   email: z.union([
     z.literal(""),
     z.string().email({ message: "Adresse email invalide." }),
   ]),
   notes: z.string().max(2000).optional(),
-});
+}).refine(
+  (values) => values.phoneCountryCode !== "+225" || values.phoneNationalNumber.length === 10,
+  {
+    path: ["phoneNationalNumber"],
+    message: "Format attendu: 10 chiffres (Côte d'Ivoire).",
+  },
+);
 
 type ClientCreationFormValues = z.infer<typeof clientCreationFormSchema>;
 

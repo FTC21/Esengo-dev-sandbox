@@ -45,9 +45,9 @@ export function AssetUsagePanel() {
                   <div className="flex min-h-12 items-start justify-between gap-3">
                     <div className="space-y-1">
                       <p className="font-semibold text-foreground">{usage.asset.name}</p>
-                      <p className="text-sm text-muted-foreground">Quantité: {usage.quantityUsed}</p>
+                      <p className="text-sm text-muted-foreground">Quantité: {String(usage.quantityUsed)}</p>
                       <p className="text-sm text-muted-foreground">
-                        Perte: {usage.wastePercentage !== null ? `${usage.wastePercentage}%` : "Non renseignée"}
+                        Perte: {usage.wastePercentage !== null ? `${String(usage.wastePercentage)}%` : "Non renseignée"}
                       </p>
                     </div>
                     <p className="shrink-0 text-xs text-muted-foreground">

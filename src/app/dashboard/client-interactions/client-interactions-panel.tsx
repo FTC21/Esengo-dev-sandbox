@@ -68,7 +68,11 @@ export function ClientInteractionsPanel() {
                     <div className="space-y-1">
                       <p className="font-semibold text-foreground">{interaction.client.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {interactionTypeLabelMap[interaction.interactionType]}
+                        {interaction.interactionType
+                          ? interactionTypeLabelMap[
+                              interaction.interactionType as keyof typeof interactionTypeLabelMap
+                            ]
+                          : "—"}
                       </p>
                     </div>
                     <p className="shrink-0 text-xs text-muted-foreground">
