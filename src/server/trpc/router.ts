@@ -11,6 +11,7 @@ import { assetRouter } from "@/modules/capture/asset-router";
 import { lookupRouter } from "@/modules/capture/lookup-router";
 import { workflowRouter } from "@/modules/workflow/router";
 import { kpiTargetRouter } from "@/server/routers/kpiTarget";
+import { analyticsRouter } from "@/server/routers/analytics";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -30,6 +31,7 @@ export const appRouter = createTRPCRouter({
   lookup: lookupRouter,
   workflow: workflowRouter,
   kpiTarget: kpiTargetRouter,
+  analytics: analyticsRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
