@@ -22,6 +22,5 @@ export const updateIncidentSchema = z.object({
   severityLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
   category: z.string().optional(),
   description: z.string().optional(),
-  status: z.string().optional(),
 });
 export type UpdateIncidentInput = z.infer<typeof updateIncidentSchema>;

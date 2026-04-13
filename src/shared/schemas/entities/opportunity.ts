@@ -22,6 +22,5 @@ export const updateOpportunitySchema = z.object({
   proposalValue: z.number().int().nonnegative().optional(),
   finalDealValue: z.number().int().nonnegative().optional(),
   lossReason: z.string().optional(),
-  status: z.string().optional(),
 });
 export type UpdateOpportunityInput = z.infer<typeof updateOpportunitySchema>;

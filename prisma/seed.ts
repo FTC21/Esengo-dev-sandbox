@@ -892,6 +892,32 @@ async function seedPermissions() {
       requiresAudit: true,
       isOverrideCapable: false,
     },
+
+    // WB3-ORIGINATED (PROVISIONAL) — 3
+    {
+      handle: "perm_manage_users",
+      name: "Manage Users",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_manage_roles",
+      name: "Manage Roles",
+      category: "administration",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: false,
+    },
+    {
+      handle: "perm_override_workflow_rules",
+      name: "Override Workflow Rules",
+      category: "override",
+      sensitivity: "critical",
+      requiresAudit: true,
+      isOverrideCapable: true,
+    },
   ];
 
   for (const p of permissions) {
@@ -903,7 +929,7 @@ async function seedPermissions() {
   }
 
   console.log(
-    "✅ Step 4b: Permissions seeded (25 permissions across 8 categories).",
+    "✅ Step 4b: Permissions seeded (28 permissions across 8 categories).",
   );
 }
 

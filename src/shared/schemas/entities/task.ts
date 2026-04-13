@@ -40,6 +40,5 @@ export const updateTaskSchema = z.object({
   dueDate: z.iso.date({ error: "Date d'échéance invalide." }).optional(),
   estimatedMinutes: z.number().int().positive("La durée estimée doit être positive.").optional(),
   isBillable: z.boolean().optional(),
-  status: z.string().optional(),
 });
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

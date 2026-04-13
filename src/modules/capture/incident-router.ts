@@ -9,6 +9,7 @@ import {
 import { ingestEvent } from "@/modules/capture/service";
 import { createIncidentSchema, updateIncidentSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 const incidentSortFieldEnum = z.enum(["createdAt", "severityLevel"]);
 const incidentSortSchema = z.object({
@@ -113,11 +114,12 @@ export const incidentRouter = createTRPCRouter({
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Incident introuvable." });
 
       const isSelf = existing.reportedByUserId === ctx.userId;
-      const isTeam = ctx.permissions.includes("perm_view_team_records") && existing.teamId === ctx.teamId;
+      const isTeam =
+        ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS) && existing.teamId === ctx.teamId;
       const isDept =
-        ctx.permissions.includes("perm_view_department_records") &&
+        ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS) &&
         existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
+      const isCorrection = ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS);
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -151,8 +153,6 @@ export const incidentRouter = createTRPCRouter({
       if (input.severityLevel !== undefined) updateData.severityLevel = input.severityLevel;
       if (input.category !== undefined) updateData.category = input.category;
       if (input.description !== undefined) updateData.description = input.description;
-      if (input.status !== undefined) updateData.status = input.status;
-
       return ctx.prisma.incident.update({
         where: { id: existing.id },
         data: updateData,

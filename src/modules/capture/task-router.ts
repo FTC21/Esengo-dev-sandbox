@@ -9,6 +9,7 @@ import {
 import { ingestEvent } from "@/modules/capture/service";
 import { createTaskSchema, updateTaskSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 const taskSortFieldEnum = z.enum(["createdAt", "dueDate", "status"]);
 const taskSortSchema = z.object({
@@ -141,9 +142,12 @@ export const taskRouter = createTRPCRouter({
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Tâche introuvable." });
 
       const isSelf = existing.assignedUserId === ctx.userId || existing.createdByUserId === ctx.userId;
-      const isTeam = ctx.permissions.includes("perm_view_team_records") && existing.teamId === ctx.teamId;
-      const isDept = ctx.permissions.includes("perm_view_department_records") && existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
+      const isTeam =
+        ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS) && existing.teamId === ctx.teamId;
+      const isDept =
+        ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS) &&
+        existing.departmentId === ctx.departmentId;
+      const isCorrection = ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS);
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Vous n'avez pas les droits pour modifier cette tâche." });
       }
@@ -200,8 +204,6 @@ export const taskRouter = createTRPCRouter({
       if (input.dueDate !== undefined) updateData.dueDate = new Date(input.dueDate);
       if (input.estimatedMinutes !== undefined) updateData.estimatedMinutes = input.estimatedMinutes;
       if (input.isBillable !== undefined) updateData.isBillable = input.isBillable;
-      if (input.status !== undefined) updateData.status = input.status;
-
       return ctx.prisma.task.update({
         where: { id: existing.id },
         data: updateData,

@@ -9,6 +9,7 @@ import {
 import { ingestEvent } from "@/modules/capture/service";
 import { createLeadSchema, updateLeadSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 const leadSortFieldEnum = z.enum(["createdAt", "estimatedDealValue"]);
 const leadSortSchema = z.object({
@@ -124,12 +125,12 @@ export const leadRouter = createTRPCRouter({
 
       const isSelf = existing.createdByUserId === ctx.userId;
       const isTeam =
-        ctx.permissions.includes("perm_view_team_records") &&
+        ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS) &&
         Boolean(teamDepartment?.departmentId && existing.departmentId === teamDepartment.departmentId);
       const isDept =
-        ctx.permissions.includes("perm_view_department_records") &&
+        ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS) &&
         existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
+      const isCorrection = ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS);
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -164,8 +165,6 @@ export const leadRouter = createTRPCRouter({
       if (input.estimatedDealValue !== undefined) updateData.estimatedDealValue = input.estimatedDealValue;
       if (input.probability !== undefined) updateData.probability = input.probability;
       if (input.notes !== undefined) updateData.notes = input.notes;
-      if (input.status !== undefined) updateData.status = input.status;
-
       return ctx.prisma.lead.update({
         where: { id: existing.id },
         data: updateData,

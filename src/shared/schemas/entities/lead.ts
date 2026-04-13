@@ -25,6 +25,5 @@ export const updateLeadSchema = z.object({
     .optional(),
   probability: z.number().min(0).max(100).optional(),
   notes: z.string().max(2000, "Les notes ne peuvent pas dépasser 2000 caractères.").optional(),
-  status: z.string().optional(),
 });
 export type UpdateLeadInput = z.infer<typeof updateLeadSchema>;

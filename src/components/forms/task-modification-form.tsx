@@ -34,7 +34,7 @@ type Props = {
   onSuccess?: () => void;
 };
 
-const taskModificationFormSchema = updateTaskSchema.omit({ id: true, status: true }).extend({
+const taskModificationFormSchema = updateTaskSchema.omit({ id: true }).extend({
   title: z
     .string()
     .min(3, { message: "Le titre doit contenir au moins 3 caractères." })

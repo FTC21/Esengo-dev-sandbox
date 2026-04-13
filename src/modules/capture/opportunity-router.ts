@@ -8,6 +8,7 @@ import {
 } from "@/server/trpc/init";
 import { createOpportunitySchema, updateOpportunitySchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 const oppSortFieldEnum = z.enum(["createdAt", "estimatedValue"]);
 const oppSortSchema = z.object({
@@ -123,12 +124,12 @@ export const opportunityRouter = createTRPCRouter({
 
       const isSelf = existing.accountManagerId === ctx.userId;
       const isTeam =
-        ctx.permissions.includes("perm_view_team_records") &&
+        ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS) &&
         Boolean(teamDepartment?.departmentId && existing.departmentId === teamDepartment.departmentId);
       const isDept =
-        ctx.permissions.includes("perm_view_department_records") &&
+        ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS) &&
         existing.departmentId === ctx.departmentId;
-      const isCorrection = ctx.permissions.includes("perm_correct_erroneous_records");
+      const isCorrection = ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS);
       if (!isSelf && !isTeam && !isDept && !isCorrection) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -200,8 +201,6 @@ export const opportunityRouter = createTRPCRouter({
       if (input.proposalValue !== undefined) updateData.proposalValue = input.proposalValue;
       if (input.finalDealValue !== undefined) updateData.finalDealValue = input.finalDealValue;
       if (input.lossReason !== undefined) updateData.lossReason = input.lossReason;
-      if (input.status !== undefined) updateData.status = input.status;
-
       return ctx.prisma.opportunity.update({
         where: { id: existing.id },
         data: updateData,

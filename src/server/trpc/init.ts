@@ -3,6 +3,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 // Context creation — runs on every tRPC request
 export async function createTRPCContext() {
@@ -92,7 +93,7 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
 // Used by: listTeamTasks, listTeamIncidents, listTeamLeads, listTeamOpportunities
 // Typical first role: role_supervisor
 export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  if (!ctx.permissions.includes("perm_view_team_records")) {
+  if (!ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS)) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "Accès aux données d'équipe requis.",
@@ -108,7 +109,7 @@ export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) 
 // SCOPE INCLUSIVITY: Includes all teams in the department
 export const departmentScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes("perm_view_department_records")) {
+    if (!ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Accès aux données de département requis.",
@@ -125,7 +126,7 @@ export const departmentScopedProcedure = protectedProcedure.use(
 // SCOPE INCLUSIVITY: Includes all departments and teams in the organization
 export const enterpriseScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes("perm_view_enterprise_records")) {
+    if (!ctx.permissions.includes(PermissionHandle.VIEW_ENTERPRISE_RECORDS)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Accès aux données d'entreprise requis.",
@@ -141,7 +142,7 @@ export const enterpriseScopedProcedure = protectedProcedure.use(
 // Typical first role: role_manager
 export const managerScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes("perm_approve_workflow_action")) {
+    if (!ctx.permissions.includes(PermissionHandle.APPROVE_WORKFLOW_ACTION)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Droits de responsable requis.",
@@ -156,7 +157,7 @@ export const managerScopedProcedure = protectedProcedure.use(
 // Used by: Admin operations (Phase 5)
 // Typical first role: role_system_admin
 export const adminScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  if (!ctx.permissions.includes("perm_manage_users")) {
+  if (!ctx.permissions.includes(PermissionHandle.MANAGE_USERS)) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "Droits d'administrateur requis.",
