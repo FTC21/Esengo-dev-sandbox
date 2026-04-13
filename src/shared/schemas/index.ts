@@ -21,3 +21,4 @@ export * from "./entities/client";
 export * from "./entities/site";
 export * from "./entities/project";
 export * from "./entities/asset";
+export * from "./kpi-target.schema";
