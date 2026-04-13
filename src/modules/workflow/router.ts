@@ -43,30 +43,39 @@ export const workflowRouter = createTRPCRouter({
         case "incident": {
           const found = await ctx.prisma.incident.findFirst({
             where: { id: input.entityId, organizationId: ctx.organizationId },
-            select: { status: true },
+            select: { status: true, workflowTemplateId: true },
           });
           entity = found
-            ? { status: found.status, workflowTemplateId: null }
+            ? {
+                status: found.status,
+                workflowTemplateId: found.workflowTemplateId,
+              }
             : null;
           break;
         }
         case "lead": {
           const found = await ctx.prisma.lead.findFirst({
             where: { id: input.entityId, organizationId: ctx.organizationId },
-            select: { status: true },
+            select: { status: true, workflowTemplateId: true },
           });
           entity = found
-            ? { status: found.status, workflowTemplateId: null }
+            ? {
+                status: found.status,
+                workflowTemplateId: found.workflowTemplateId,
+              }
             : null;
           break;
         }
         case "opportunity": {
           const found = await ctx.prisma.opportunity.findFirst({
             where: { id: input.entityId, organizationId: ctx.organizationId },
-            select: { status: true },
+            select: { status: true, workflowTemplateId: true },
           });
           entity = found
-            ? { status: found.status, workflowTemplateId: null }
+            ? {
+                status: found.status,
+                workflowTemplateId: found.workflowTemplateId,
+              }
             : null;
           break;
         }

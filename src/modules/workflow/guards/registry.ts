@@ -11,11 +11,27 @@
 
 import { PermissionHandle } from "@/shared/constants/permissions";
 import type { GuardFunction } from "./types";
+import {
+  requireActualTime,
+  requireReopenReason,
+  verifyBlockerResolution,
+} from "./task-guards";
+import {
+  requireClosureValidation,
+  requireResolutionSummary,
+  verifyIncidentBlockerResolution,
+} from "./incident-guards";
 
 export const GUARD_REGISTRY: Record<string, GuardFunction> = {
-  // -- TASK GUARDS (§4.2) — will be populated in Prompt S2-B --
+  // -- TASK GUARDS (§4.2) --
+  require_actual_time: requireActualTime,
+  require_reopen_reason: requireReopenReason,
+  verify_blocker_resolution: verifyBlockerResolution,
 
-  // -- INCIDENT GUARDS (§4.3) — will be populated in Prompt S2-B --
+  // -- INCIDENT GUARDS (§4.3) --
+  require_resolution_summary: requireResolutionSummary,
+  require_closure_validation: requireClosureValidation,
+  verify_incident_blocker_resolution: verifyIncidentBlockerResolution,
 
   // -- COMMERCIAL GUARDS (§4.4) — will be populated in Prompt S2-C --
 

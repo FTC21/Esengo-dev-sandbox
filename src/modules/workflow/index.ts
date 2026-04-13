@@ -6,6 +6,7 @@ export {
   getAvailableTransitions,
 } from "./engine";
 export { validateWorkflowTransition } from "./integrate";
+export { toLocalStatus, toStateHandle } from "./status-maps";
 export { evaluateGuards, GUARD_REGISTRY } from "./guards";
 export type {
   GuardContext,

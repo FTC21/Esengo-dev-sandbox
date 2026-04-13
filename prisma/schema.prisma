@@ -547,7 +547,10 @@ model WorkflowTemplate {
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   // Referenced by
-  tasks Task[]
+  tasks         Task[]
+  incidents     Incident[]
+  leads         Lead[]
+  opportunities Opportunity[]
 
   @@map("workflow_template")
   @@schema("public")
@@ -607,6 +610,7 @@ model Incident {
   departmentId     String   @map("department_id")
   teamId           String?  @map("team_id")
   reportedByUserId String   @map("reported_by_user_id")
+  workflowTemplateId String? @map("workflow_template_id")
   severityLevel    String   @map("severity_level")
   category         String
   description      String
@@ -615,10 +619,11 @@ model Incident {
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   // Relations
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  department     Department   @relation(fields: [departmentId], references: [id])
-  team           Team?        @relation(fields: [teamId], references: [id])
-  reportedByUser User         @relation("IncidentReporter", fields: [reportedByUserId], references: [id])
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  department       Department        @relation(fields: [departmentId], references: [id])
+  team             Team?             @relation(fields: [teamId], references: [id])
+  reportedByUser   User              @relation("IncidentReporter", fields: [reportedByUserId], references: [id])
+  workflowTemplate WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
 
   @@index([organizationId])
   @@index([departmentId])
@@ -633,6 +638,7 @@ model Lead {
   organizationId     String   @map("organization_id")
   departmentId       String   @map("department_id")
   createdByUserId    String   @map("created_by_user_id")
+  workflowTemplateId String?  @map("workflow_template_id")
   clientId           String?  @map("client_id")
   sourceChannel      String   @map("source_channel")
   estimatedDealValue Decimal? @map("estimated_deal_value")
@@ -643,10 +649,11 @@ model Lead {
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   // Relations
-  organization  Organization @relation(fields: [organizationId], references: [id])
-  department    Department   @relation(fields: [departmentId], references: [id])
-  createdByUser User         @relation("LeadCreator", fields: [createdByUserId], references: [id])
-  client        Client?      @relation(fields: [clientId], references: [id])
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  department       Department        @relation(fields: [departmentId], references: [id])
+  createdByUser    User              @relation("LeadCreator", fields: [createdByUserId], references: [id])
+  client           Client?           @relation(fields: [clientId], references: [id])
+  workflowTemplate WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
 
   // Children
   opportunities Opportunity[]
@@ -665,6 +672,7 @@ model Opportunity {
   departmentId     String   @map("department_id")
   leadId           String   @map("lead_id")
   accountManagerId String   @map("account_manager_id")
+  workflowTemplateId String?  @map("workflow_template_id")
   clientId         String?  @map("client_id")
   currencyId       String   @map("currency_id")
   estimatedValue   Decimal? @map("estimated_value")
@@ -676,12 +684,13 @@ model Opportunity {
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   // Relations
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  department     Department   @relation(fields: [departmentId], references: [id])
-  lead           Lead         @relation(fields: [leadId], references: [id])
-  accountManager User         @relation("OpportunityManager", fields: [accountManagerId], references: [id])
-  client         Client?      @relation(fields: [clientId], references: [id])
-  currency       RefCurrency  @relation(fields: [currencyId], references: [id])
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  department       Department        @relation(fields: [departmentId], references: [id])
+  lead             Lead              @relation(fields: [leadId], references: [id])
+  accountManager   User              @relation("OpportunityManager", fields: [accountManagerId], references: [id])
+  client           Client?           @relation(fields: [clientId], references: [id])
+  currency         RefCurrency       @relation(fields: [currencyId], references: [id])
+  workflowTemplate WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
 
   @@index([organizationId])
   @@index([departmentId])

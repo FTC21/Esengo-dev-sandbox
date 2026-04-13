@@ -1,6 +1,13 @@
 import { TRPCError } from "@trpc/server";
 import { EntityType, Prisma, RecordStatus } from "@/generated/prisma/client";
 import {
+  findTransition,
+  loadActiveTemplate,
+  validateTransition,
+} from "@/modules/workflow/engine";
+import { toLocalStatus, toStateHandle } from "@/modules/workflow/status-maps";
+import type { WorkflowGuardTRPCContext } from "@/modules/workflow/guards/types";
+import {
   eventInputSchema,
   resolveEventSchema,
   type EventInput,
@@ -29,6 +36,7 @@ interface IngestEventContext {
   userId: string;
   departmentId: string | null;
   teamId: string | null;
+  permissions?: string[];
 }
 
 interface IngestEventInput extends EventInput {
@@ -41,6 +49,12 @@ interface IngestEventInput extends EventInput {
   assetId?: string;
   [key: string]: unknown;
 }
+
+type WorkflowEntitySnapshot = {
+  id: string;
+  status: string;
+  workflowTemplateId: string | null;
+};
 
 type BaseEventCreateFields = {
   organizationId: string;
@@ -219,7 +233,60 @@ export async function ingestEvent(
   if (isTier1) {
     return persistTier1Event(prismaClient, input, enrichedData);
   }
-  return persistTier2Event(prismaClient, input, enrichedData, entityType);
+
+  let newLocalStatus: string | null = null;
+  if (input.entityId && input.entityType) {
+    const entity = await loadWorkflowEntity(
+      prismaClient,
+      input.entityType,
+      input.entityId,
+      ctx.organizationId,
+    );
+
+    if (entity?.workflowTemplateId) {
+      const currentStateHandle = toStateHandle(input.entityType, entity.status);
+
+      if (currentStateHandle) {
+        const template = await loadActiveTemplate(entity.workflowTemplateId, tx);
+        const transition = findTransition(
+          template.transitions,
+          input.eventHandle,
+          currentStateHandle,
+        );
+
+        if (transition) {
+          await validateTransition(transition, {
+            entity,
+            event: input,
+            ctx: {
+              ...(ctx as unknown as WorkflowGuardTRPCContext),
+              permissions: ctx.permissions ?? [],
+            },
+          });
+          newLocalStatus = toLocalStatus(input.entityType, transition.toState);
+        }
+      }
+    }
+  }
+
+  const persistedEvent = await persistTier2Event(
+    prismaClient,
+    input,
+    enrichedData,
+    entityType,
+  );
+
+  if (newLocalStatus && input.entityId && input.entityType) {
+    await updateEntityStatus(
+      prismaClient,
+      input.entityType,
+      input.entityId,
+      ctx.organizationId,
+      newLocalStatus,
+    );
+  }
+
+  return persistedEvent;
 }
 
 async function persistTier1Event(
@@ -322,6 +389,65 @@ function buildBaseFields(
     languageCode: input.languageCode ?? undefined,
     notesInternal: input.notesInternal ?? undefined,
   };
+}
+
+async function loadWorkflowEntity(
+  prisma: IngestPrismaClient,
+  entityType: string,
+  entityId: string,
+  organizationId: string,
+): Promise<WorkflowEntitySnapshot | null> {
+  const where = { id: entityId, organizationId };
+  if (entityType === "task") {
+    return prisma.task.findFirst({
+      where,
+      select: { id: true, status: true, workflowTemplateId: true },
+    });
+  }
+  if (entityType === "incident") {
+    return prisma.incident.findFirst({
+      where,
+      select: { id: true, status: true, workflowTemplateId: true },
+    });
+  }
+  if (entityType === "lead") {
+    return prisma.lead.findFirst({
+      where,
+      select: { id: true, status: true, workflowTemplateId: true },
+    });
+  }
+  if (entityType === "opportunity") {
+    return prisma.opportunity.findFirst({
+      where,
+      select: { id: true, status: true, workflowTemplateId: true },
+    });
+  }
+  return null;
+}
+
+async function updateEntityStatus(
+  prisma: IngestPrismaClient,
+  entityType: string,
+  entityId: string,
+  organizationId: string,
+  newStatus: string,
+) {
+  const where = { id: entityId, organizationId };
+  if (entityType === "task") {
+    await prisma.task.updateMany({ where, data: { status: newStatus } });
+    return;
+  }
+  if (entityType === "incident") {
+    await prisma.incident.updateMany({ where, data: { status: newStatus } });
+    return;
+  }
+  if (entityType === "lead") {
+    await prisma.lead.updateMany({ where, data: { status: newStatus } });
+    return;
+  }
+  if (entityType === "opportunity") {
+    await prisma.opportunity.updateMany({ where, data: { status: newStatus } });
+  }
 }
 
 async function verifyEntityTenantScope(

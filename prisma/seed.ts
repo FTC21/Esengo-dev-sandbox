@@ -17,6 +17,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createClient } from "@supabase/supabase-js";
 import { Prisma, PrismaClient, EntityType, RecordStatus } from "../src/generated/prisma/client";
+import { PermissionHandle } from "../src/shared/constants/permissions";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -511,54 +512,69 @@ async function seedActivityCategories() {
 async function seedWorkflowTemplates() {
   console.log("📦 Step 3: Seeding workflow templates...");
 
-  const templates = [
-    {
+  await prisma.workflowTemplate.upsert({
+    where: { handle: "wf_task_standard" },
+    update: {},
+    create: {
       handle: "wf_task_standard",
-      labelFr: "Cycle de vie tâche standard",
+      labelFr: "Cycle de vie standard des tâches",
       labelEn: "Standard Task Lifecycle",
-      entityType: EntityType.task,
+      entityType: "task",
+      isActive: true,
       statesJson: [
-        "created",
-        "started",
-        "paused",
-        "blocked",
-        "completed",
-        "reopened",
+        { handle: "state_created", labelFr: "Créé", stateType: "initial", isFinal: false },
+        { handle: "state_in_progress", labelFr: "En cours", stateType: "active", isFinal: false },
+        { handle: "state_paused", labelFr: "En pause", stateType: "paused", isFinal: false },
+        { handle: "state_blocked", labelFr: "Bloqué", stateType: "blocked", isFinal: false },
+        { handle: "state_completed", labelFr: "Terminé", stateType: "resolved", isFinal: false },
+        { handle: "state_reopened", labelFr: "Réouvert", stateType: "reopened", isFinal: false },
       ],
       transitionsJson: [
-        { from: "created", to: "started" },
-        { from: "started", to: "paused" },
-        { from: "started", to: "blocked" },
-        { from: "started", to: "completed" },
-        { from: "paused", to: "started" },
-        { from: "blocked", to: "started" },
-        { from: "completed", to: "reopened" },
-        { from: "reopened", to: "started" },
+        { handle: "transition_create_task", fromState: null, toState: "state_created", triggerEvent: "task_created", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_start_task", fromState: "state_created", toState: "state_in_progress", triggerEvent: "task_started", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_pause_task", fromState: "state_in_progress", toState: "state_paused", triggerEvent: "task_paused", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_block_task", fromState: "state_in_progress", toState: "state_blocked", triggerEvent: "task_blocked", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_resume_from_pause", fromState: "state_paused", toState: "state_in_progress", triggerEvent: "task_resumed", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_resume_from_block", fromState: "state_blocked", toState: "state_in_progress", triggerEvent: "task_resumed", executionModality: "manual_transition", guardConditions: ["verify_blocker_resolution"], permissionRequirements: [] },
+        { handle: "transition_complete_task", fromState: "state_in_progress", toState: "state_completed", triggerEvent: "task_completed", executionModality: "manual_transition", guardConditions: ["require_actual_time"], permissionRequirements: [] },
+        { handle: "transition_reopen_task", fromState: "state_completed", toState: "state_reopened", triggerEvent: "task_reopened", executionModality: "manual_transition", guardConditions: ["require_reopen_reason"], permissionRequirements: ["perm_reopen_closed_records"] },
+        { handle: "transition_restart_reopened", fromState: "state_reopened", toState: "state_in_progress", triggerEvent: "task_started", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
       ],
     },
-    {
+  });
+
+  await prisma.workflowTemplate.upsert({
+    where: { handle: "wf_incident_standard" },
+    update: {},
+    create: {
       handle: "wf_incident_standard",
-      labelFr: "Cycle de vie incident standard",
+      labelFr: "Cycle de vie standard des incidents",
       labelEn: "Standard Incident Lifecycle",
-      entityType: EntityType.incident,
+      entityType: "incident",
+      isActive: true,
       statesJson: [
-        "reported",
-        "investigation_started",
-        "blocked",
-        "resolved",
-        "closed",
-        "reopened",
+        { handle: "state_created", labelFr: "Créé", stateType: "initial", isFinal: false },
+        { handle: "state_in_progress", labelFr: "En cours", stateType: "active", isFinal: false },
+        { handle: "state_blocked", labelFr: "Bloqué", stateType: "blocked", isFinal: false },
+        { handle: "state_completed", labelFr: "Résolu", stateType: "resolved", isFinal: false },
+        { handle: "state_closed", labelFr: "Clôturé", stateType: "final", isFinal: false },
+        { handle: "state_reopened", labelFr: "Réouvert", stateType: "reopened", isFinal: false },
       ],
       transitionsJson: [
-        { from: "reported", to: "investigation_started" },
-        { from: "investigation_started", to: "blocked" },
-        { from: "investigation_started", to: "resolved" },
-        { from: "blocked", to: "investigation_started" },
-        { from: "resolved", to: "closed" },
-        { from: "closed", to: "reopened" },
-        { from: "reopened", to: "investigation_started" },
+        { handle: "transition_report_incident", fromState: null, toState: "state_created", triggerEvent: "incident_reported", executionModality: "manual_transition", guardConditions: [], permissionRequirements: [] },
+        { handle: "transition_start_investigation", fromState: "state_created", toState: "state_in_progress", triggerEvent: "incident_investigation_started", executionModality: "manual_transition", guardConditions: [], permissionRequirements: ["perm_trigger_workflow_transition"] },
+        { handle: "transition_block_incident", fromState: "state_in_progress", toState: "state_blocked", triggerEvent: "incident_blocked", executionModality: "manual_transition", guardConditions: [], permissionRequirements: ["perm_trigger_workflow_transition"] },
+        { handle: "transition_resume_incident", fromState: "state_blocked", toState: "state_in_progress", triggerEvent: "incident_investigation_started", executionModality: "manual_transition", guardConditions: ["verify_incident_blocker_resolution"], permissionRequirements: ["perm_trigger_workflow_transition"] },
+        { handle: "transition_resolve_incident", fromState: "state_in_progress", toState: "state_completed", triggerEvent: "incident_resolved", executionModality: "manual_transition", guardConditions: ["require_resolution_summary"], permissionRequirements: ["perm_trigger_workflow_transition"] },
+        { handle: "transition_close_incident", fromState: "state_completed", toState: "state_closed", triggerEvent: "incident_closed", executionModality: "manual_transition", guardConditions: ["require_closure_validation"], permissionRequirements: ["perm_approve_workflow_action"] },
+        { handle: "transition_reopen_from_resolved", fromState: "state_completed", toState: "state_reopened", triggerEvent: "incident_reopened", executionModality: "manual_transition", guardConditions: ["require_reopen_reason"], permissionRequirements: ["perm_reopen_closed_records"] },
+        { handle: "transition_reopen_from_closed", fromState: "state_closed", toState: "state_reopened", triggerEvent: "incident_reopened", executionModality: "manual_transition", guardConditions: ["require_reopen_reason"], permissionRequirements: ["perm_reopen_closed_records"] },
+        { handle: "transition_restart_reopened", fromState: "state_reopened", toState: "state_in_progress", triggerEvent: "incident_investigation_started", executionModality: "manual_transition", guardConditions: [], permissionRequirements: ["perm_trigger_workflow_transition"] },
       ],
     },
+  });
+
+  const templates = [
     {
       handle: "wf_lead_qualification",
       labelFr: "Qualification de prospect",
@@ -739,7 +755,7 @@ async function seedPermissions() {
 
     // WORKFLOW & APPROVAL — 3
     {
-      handle: "perm_trigger_workflow_transition",
+      handle: PermissionHandle.TRIGGER_WORKFLOW_TRANSITION,
       name: "Trigger Workflow Transition",
       category: "workflow",
       sensitivity: "high",
@@ -977,7 +993,7 @@ async function seedRolePermissions() {
       "perm_update_editable_records",
       "perm_view_team_records",
       "perm_view_department_records",
-      "perm_trigger_workflow_transition",
+      PermissionHandle.TRIGGER_WORKFLOW_TRANSITION,
       "perm_approve_workflow_action",
       "perm_reject_workflow_action",
       "perm_correct_erroneous_records",
@@ -1826,6 +1842,9 @@ async function seedEntityRecords() {
   const wfTask = await prisma.workflowTemplate.findUniqueOrThrow({
     where: { handle: "wf_task_standard" },
   });
+  const wfIncident = await prisma.workflowTemplate.findUniqueOrThrow({
+    where: { handle: "wf_incident_standard" },
+  });
 
   // Clients
   const clients = await prisma.client.findMany();
@@ -1965,6 +1984,7 @@ async function seedEntityRecords() {
       description:
         "Fuite d'eau importante salle de bain Appt T3 Zone 4 — plafond voisin endommagé",
       status: "reported",
+      workflowTemplateId: wfIncident.id,
     },
   });
 
@@ -1978,7 +1998,25 @@ async function seedEntityRecords() {
       description:
         "Portail cassé Résidence Palm Deux Plateaux — signalé par gardien",
       status: "reported",
+      workflowTemplateId: wfIncident.id,
     },
+  });
+
+  // Seed-time linkage only: backfill workflow templates for local entities.
+  await prisma.task.updateMany({
+    where: {
+      organizationId: { in: [alpha.id, beta.id] },
+      workflowTemplateId: null,
+    },
+    data: { workflowTemplateId: wfTask.id },
+  });
+
+  await prisma.incident.updateMany({
+    where: {
+      organizationId: { in: [alpha.id, beta.id] },
+      workflowTemplateId: null,
+    },
+    data: { workflowTemplateId: wfIncident.id },
   });
 
   // --- 14.3 Lead Entity Records (4 leads) ---
