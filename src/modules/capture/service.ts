@@ -13,6 +13,7 @@ import {
   type EventInput,
 } from "@/shared/schemas";
 import type { TRPCContext } from "@/server/trpc/init";
+import { validateAndProceed } from "@/server/validation/validate-and-proceed";
 
 type PrismaContextClient = TRPCContext["prisma"];
 type IngestPrismaClient = Pick<
@@ -268,6 +269,17 @@ export async function ingestEvent(
       }
     }
   }
+
+  await validateAndProceed({
+    entityType: "operational_event",
+    action: input.entityId ? "update" : "create",
+    data: {
+      ...input,
+      organizationId: ctx.organizationId,
+      eventDate: enrichedData.eventDate,
+    } as Record<string, unknown>,
+    ctx: { userId: ctx.userId, organizationId: ctx.organizationId },
+  });
 
   const persistedEvent = await persistTier2Event(
     prismaClient,
