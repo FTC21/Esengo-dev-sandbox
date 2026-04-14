@@ -1,11 +1,9 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { RecordStatus, SignalStatus } from "@/generated/prisma/client";
+import { EntityType, RecordStatus, SignalStatus } from "@/generated/prisma/client";
 import { PermissionHandle } from "@/shared/constants/permissions";
-import {
-  createTRPCRouter,
-  departmentScopedProcedure,
-  protectedProcedure,
-} from "@/server/trpc/init";
+import { getLastRefresh, TIMEFRAME_INTERVALS, wrapFeedPayload } from "@/server/utils/feed-helper";
+import { createTRPCRouter, departmentScopedProcedure, protectedProcedure } from "@/server/trpc/init";
 
 type ScopeLevel = "team" | "department";
 
@@ -16,13 +14,6 @@ interface DashboardScope {
 }
 
 const timeframeSchema = z.enum(["day", "week", "month", "quarter"]);
-
-const TIMEFRAME_INTERVALS: Record<z.infer<typeof timeframeSchema>, string> = {
-  day: "1 day",
-  week: "7 days",
-  month: "30 days",
-  quarter: "90 days",
-};
 
 function resolveDashboardScope(ctx: {
   permissions: string[];
@@ -89,6 +80,29 @@ async function queryRawOrEmpty<T>(
     return [];
   }
 }
+
+const VALID_KPI_HANDLES = [
+  "kpi_task_completion_rate",
+  "kpi_task_volume",
+  "kpi_blocked_time_ratio",
+  "kpi_attendance_rate",
+  "kpi_sla_compliance_rate",
+  "kpi_rework_rate",
+  "kpi_first_pass_yield",
+  "kpi_qualification_rate",
+  "kpi_win_rate",
+  "kpi_pipeline_velocity",
+  "kpi_ingestion_latency",
+  "kpi_incident_rate",
+  "kpi_mttr",
+  "kpi_reopen_rate",
+  "kpi_avg_deal_value",
+  "kpi_cost_per_task",
+  "kpi_total_cost_of_risk",
+  "kpi_utilization_rate",
+  "kpi_net_execution_ratio",
+  "kpi_avg_cycle_time",
+] as const;
 
 export const analyticsRouter = createTRPCRouter({
   getManagerSummary: protectedProcedure
@@ -184,23 +198,239 @@ export const analyticsRouter = createTRPCRouter({
         take: 10,
       });
 
-      const heartbeat = await queryRawOrEmpty<{ last_refreshed: string | null }>(
+      const lastRefresh = await getLastRefresh(ctx.prisma);
+
+      return wrapFeedPayload(
+        {
+          composites: extractWithTrend(composites),
+          atomicKpis: extractWithTrend(atomicKpis),
+          benchmarks,
+          signals,
+          scope,
+        },
+        "feed_manager_summary",
+        "high",
+        lastRefresh,
+      );
+    }),
+
+  getManagerDrilldown: protectedProcedure
+    .input(
+      z.object({
+        kpiHandle: z.string().min(1),
+        timeframe: timeframeSchema.default("week"),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      if (!VALID_KPI_HANDLES.includes(input.kpiHandle as (typeof VALID_KPI_HANDLES)[number])) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Handle KPI invalide.",
+        });
+      }
+
+      const mvSuffix = input.kpiHandle.replace("kpi_", "");
+      const mvTable = `analytics.mv_${mvSuffix}_org`;
+      const interval = TIMEFRAME_INTERVALS[input.timeframe];
+
+      const timeseries = await queryRawOrEmpty<{ kpi_value: unknown; event_date: string }>(
         ctx.prisma,
         `
-        SELECT MAX(refreshed_at) AS last_refreshed
-        FROM analytics.refresh_log
-        WHERE status = 'success'
+        SELECT kpi_value, event_date
+        FROM ${mvTable}
+        WHERE organization_id = $1
+          AND event_date >= CURRENT_DATE - $2::INTERVAL
+        ORDER BY event_date ASC
       `,
+        ctx.organizationId,
+        interval,
       );
 
-      return {
-        composites: extractWithTrend(composites),
-        atomicKpis: extractWithTrend(atomicKpis),
-        benchmarks,
-        signals,
-        scope,
-        lastRefreshedAt: heartbeat[0]?.last_refreshed ?? null,
-      };
+      const benchmark = await queryRawOrEmpty<{
+        target_value: unknown;
+        target_value_int: unknown;
+        normalization_dir: string;
+      }>(
+        ctx.prisma,
+        `
+        SELECT DISTINCT ON (kpi_handle)
+               target_value, target_value_int, normalization_dir
+        FROM analytics.kpi_benchmarks
+        WHERE kpi_handle = $1
+          AND (organization_id = $2 OR organization_id = '00000000-0000-0000-0000-000000000000')
+        ORDER BY kpi_handle, CASE WHEN organization_id = $2 THEN 0 ELSE 1 END
+      `,
+        input.kpiHandle,
+        ctx.organizationId,
+      );
+
+      const signals = await ctx.prisma.signal.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          kpiHandle: input.kpiHandle,
+          status: { in: [SignalStatus.open, SignalStatus.acknowledged] },
+          isActive: true,
+          recordStatus: RecordStatus.active,
+        },
+        orderBy: { evaluatedAt: "desc" },
+        take: 5,
+      });
+
+      const lastRefresh = await getLastRefresh(ctx.prisma);
+
+      return wrapFeedPayload(
+        { timeseries, benchmark: benchmark[0] ?? null, signals },
+        "feed_manager_operational_detail",
+        "critical",
+        lastRefresh,
+      );
+    }),
+
+  getManagerSignals: protectedProcedure
+    .input(
+      z.object({
+        status: z.enum(["open", "acknowledged", "investigating", "resolved"]).optional(),
+        limit: z.number().min(1).max(100).default(20),
+        cursor: z.string().optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const isActiveFilter = input.status === "resolved" ? false : true;
+
+      const signals = await ctx.prisma.signal.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          isActive: isActiveFilter,
+          recordStatus: RecordStatus.active,
+          ...(input.status ? { status: input.status } : {}),
+        },
+        orderBy: [{ severityLevel: "desc" }, { evaluatedAt: "desc" }],
+        take: input.limit + 1,
+        ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      });
+
+      const hasMore = signals.length > input.limit;
+      const items = hasMore ? signals.slice(0, input.limit) : signals;
+      const lastRefresh = await getLastRefresh(ctx.prisma);
+
+      return wrapFeedPayload(
+        { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null },
+        "feed_manager_signal_exceptions",
+        "critical",
+        lastRefresh,
+      );
+    }),
+
+  getAlertPriorityQueue: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(50).default(10),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const alerts = await ctx.prisma.signal.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          isActive: true,
+          recordStatus: RecordStatus.active,
+          status: { in: [SignalStatus.open, SignalStatus.acknowledged] },
+        },
+        orderBy: [{ severityLevel: "desc" }, { evaluatedAt: "desc" }],
+        take: input.limit,
+      });
+
+      const lastRefresh = await getLastRefresh(ctx.prisma);
+      return wrapFeedPayload(alerts, "feed_alert_priority_queue", "critical", lastRefresh);
+    }),
+
+  getSignalById: protectedProcedure
+    .input(
+      z.object({
+        id: z.string().min(1),
+      }),
+    )
+    .query(async ({ ctx, input }) =>
+      ctx.prisma.signal.findFirst({
+        where: {
+          id: input.id,
+          organizationId: ctx.organizationId,
+          recordStatus: RecordStatus.active,
+        },
+      })),
+
+  getReportingTrust: protectedProcedure.query(async ({ ctx }) => {
+    const lastRefresh = await getLastRefresh(ctx.prisma);
+    const lastRefreshMs = lastRefresh ? new Date(lastRefresh).getTime() : 0;
+    const ageMs = Date.now() - lastRefreshMs;
+
+    const systemSignalCount = await ctx.prisma.signal.count({
+      where: {
+        organizationId: ctx.organizationId,
+        isActive: true,
+        recordStatus: RecordStatus.active,
+        status: SignalStatus.open,
+        kpiHandle: { startsWith: "system_" },
+      },
+    });
+
+    const refreshInterval = 2 * 60 * 1000;
+    let trustState: "green" | "amber" | "red";
+
+    if (ageMs > refreshInterval * 5 || systemSignalCount > 0) {
+      trustState = "red";
+    } else if (ageMs > refreshInterval * 2) {
+      trustState = "amber";
+    } else {
+      trustState = "green";
+    }
+
+    return wrapFeedPayload(
+      {
+        trustState,
+        lastRefreshedAt: lastRefresh,
+        ageMinutes: Math.max(0, Math.round(ageMs / 60_000)),
+        systemSignalCount,
+      },
+      "feed_reporting_trust",
+      "high",
+      lastRefresh,
+    );
+  }),
+
+  getEntityTimeline: protectedProcedure
+    .input(
+      z.object({
+        entityId: z.string().min(1),
+        entityType: z.enum(["task", "incident", "lead", "opportunity"]),
+        limit: z.number().min(1).max(100).default(30),
+        afterDate: z.string().optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const since = input.afterDate
+        ? new Date(input.afterDate)
+        : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+
+      const events = await ctx.prisma.operationalEvent.findMany({
+        where: {
+          organizationId: ctx.organizationId,
+          entityId: input.entityId,
+          entityType: input.entityType as EntityType,
+          eventDate: { gte: since },
+          recordStatus: RecordStatus.active,
+        },
+        orderBy: { createdAt: "desc" },
+        take: input.limit,
+        select: {
+          id: true,
+          eventHandle: true,
+          createdAt: true,
+          createdByUserId: true,
+          payload: true,
+        },
+      });
+
+      return events;
     }),
 
   listDepartmentTasks: departmentScopedProcedure
