@@ -9,7 +9,11 @@ export default async function NotificationsPage() {
   const caller = appRouter.createCaller(await createTRPCContext());
   const initialData = await caller.notification.list({ limit: 20 });
   const user = await getWorkspaceUser();
-  const canViewTrust = user.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS);
+  const canViewTrust = [
+    PermissionHandle.VIEW_TEAM_RECORDS,
+    PermissionHandle.VIEW_DEPARTMENT_RECORDS,
+    PermissionHandle.VIEW_ENTERPRISE_RECORDS,
+  ].some((permission) => user.permissions.includes(permission));
 
   return (
     <div className="mx-auto max-w-2xl">

@@ -51,3 +51,4 @@ next-env.d.ts
 z_temp_cursor_agent_prompt.md
 z_dev_credentials.md
 z_functional_test_plan.md
+test-notif.sql
