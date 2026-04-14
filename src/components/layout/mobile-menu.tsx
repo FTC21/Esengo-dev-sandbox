@@ -20,6 +20,9 @@ interface MobileMenuProps {
 export function MobileMenu({ user }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  if (pathname.startsWith("/agent")) {
+    return null;
+  }
 
   return (
     <div className="md:hidden">

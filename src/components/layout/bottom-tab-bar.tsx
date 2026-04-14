@@ -23,21 +23,44 @@ type TabItem =
       icon: LucideIcon;
     };
 
-const tabs: TabItem[] = [
-  { route: "/dashboard", label: "Accueil", icon: Home },
-  { route: "/dashboard/tasks", label: "Tâches", icon: CheckSquare },
-  { isCapture: true },
-  { route: "/dashboard/alerts", label: "Alertes", icon: Bell },
-  { route: "/dashboard/profile", label: "Profil", icon: User },
-];
+function getTabs(portal: "dashboard" | "agent"): TabItem[] {
+  if (portal === "agent") {
+    return [
+      { route: "/agent/dashboard", label: "Accueil", icon: Home },
+      { route: "/agent/tasks", label: "Taches", icon: CheckSquare },
+      { isCapture: true },
+      { route: "/notifications", label: "Alertes", icon: Bell },
+      { route: "/agent/profile", label: "Profil", icon: User },
+    ];
+  }
 
-function normalizePath(pathname: string): string {
-  return pathname.replace(/\/$/, "") || "/dashboard";
+  return [
+    { route: "/dashboard", label: "Accueil", icon: Home },
+    { route: "/dashboard/tasks", label: "Taches", icon: CheckSquare },
+    { isCapture: true },
+    { route: "/dashboard/alerts", label: "Alertes", icon: Bell },
+    { route: "/dashboard/profile", label: "Profil", icon: User },
+  ];
 }
 
-export function BottomTabBar() {
-  const pathname = usePathname() ?? "/dashboard";
-  const normalizedPath = normalizePath(pathname);
+function normalizePath(pathname: string, portal: "dashboard" | "agent"): string {
+  const basePath = portal === "agent" ? "/agent/dashboard" : "/dashboard";
+  return pathname.replace(/\/$/, "") || basePath;
+}
+
+interface BottomTabBarProps {
+  portal?: "dashboard" | "agent";
+  withSpacer?: boolean;
+}
+
+export function BottomTabBar({
+  portal = "dashboard",
+  withSpacer = false,
+}: BottomTabBarProps) {
+  const pathname = usePathname() ?? (portal === "agent" ? "/agent/dashboard" : "/dashboard");
+  const tabs = getTabs(portal);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const normalizedPath = normalizePath(pathname, portal);
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [pendingSync, setPendingSync] = useState(0);
 
@@ -48,15 +71,36 @@ export function BottomTabBar() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const initialHeight = viewport?.height ?? window.innerHeight;
+
+    function handleResize() {
+      const currentHeight = viewport?.height ?? window.innerHeight;
+      setIsKeyboardOpen(initialHeight - currentHeight > 150);
+    }
+
+    viewport?.addEventListener("resize", handleResize);
+    return () => viewport?.removeEventListener("resize", handleResize);
+  }, []);
+
+  if (isKeyboardOpen) {
+    return null;
+  }
+
   return (
     <>
-      <CaptureActionSheet open={isCaptureOpen} onOpenChange={setIsCaptureOpen} />
+      <CaptureActionSheet
+        open={isCaptureOpen}
+        onOpenChange={setIsCaptureOpen}
+        portal={portal}
+      />
 
       <nav
         className="fixed right-0 bottom-0 left-0 z-50 border-t border-border bg-background md:hidden"
         aria-label="Navigation principale"
       >
-        <div className="flex h-16 items-center justify-around px-2">
+        <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2 pb-[env(safe-area-inset-bottom)]">
           {tabs.map((tab) => {
             if ("isCapture" in tab && tab.isCapture) {
               return (
@@ -64,7 +108,7 @@ export function BottomTabBar() {
                   key="capture"
                   type="button"
                   onClick={() => setIsCaptureOpen(true)}
-                  className="-mt-4 flex flex-col items-center justify-center gap-0.5 rounded-full bg-primary p-3 text-primary-foreground shadow-lg"
+                  className="-mt-4 flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-full bg-primary text-primary-foreground shadow-lg"
                   aria-label="Enregistrer une activité"
                 >
                   <Plus className="h-6 w-6" />
@@ -74,22 +118,21 @@ export function BottomTabBar() {
 
             const { route, label, icon: Icon } = tab;
             const isActive =
-              route === "/dashboard"
-                ? normalizedPath === "/dashboard"
-                : normalizedPath === route ||
-                  normalizedPath.startsWith(`${route}/`);
+              route === "/dashboard" || route === "/agent/dashboard"
+                ? normalizedPath === route
+                : normalizedPath === route || normalizedPath.startsWith(`${route}/`);
 
             return (
               <Link
                 key={route}
                 href={route}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-xs ${
+                className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-xs ${
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground"
                 }`}
               >
-                {route === "/dashboard/profile" ? (
+                {route.endsWith("/profile") ? (
                   <div className="relative">
                     <Icon className="h-5 w-5" aria-hidden />
                     {pendingSync > 0 && (
@@ -107,6 +150,7 @@ export function BottomTabBar() {
           })}
         </div>
       </nav>
+      {withSpacer ? <div className="h-16 md:hidden" /> : null}
     </>
   );
 }

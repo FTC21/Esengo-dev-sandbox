@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
 import { PermissionHandle } from "@/shared/constants/permissions";
+import { formatZodError } from "@/shared/utils/french-errors";
 
 // Context creation — runs on every tRPC request
 export async function createTRPCContext() {
@@ -29,12 +30,29 @@ export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    const translatedIssues =
+      error.cause instanceof ZodError
+        ? error.cause.issues.map((issue) => ({
+            path: issue.path.map(String),
+            code: issue.code,
+            message: formatZodError(
+              String(issue.path[issue.path.length - 1] ?? ""),
+              issue.code,
+              issue.message,
+            ),
+          }))
+        : null;
+
     return {
       ...shape,
       message:
-        error.code === "BAD_REQUEST" && error.cause instanceof ZodError
-          ? error.cause.issues.map((e) => e.message).join(". ")
+        translatedIssues && translatedIssues.length > 0
+          ? translatedIssues.map((e) => e.message).join(". ")
           : shape.message,
+      data: {
+        ...shape.data,
+        zodError: translatedIssues,
+      },
     };
   },
 });

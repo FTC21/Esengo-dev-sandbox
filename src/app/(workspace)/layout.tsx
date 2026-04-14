@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
+import { ToastProvider } from "@/components/feedback/toast";
 import { getWorkspaceUser } from "@/server/workspace-user";
 
 export default async function WorkspaceLayout({
@@ -10,12 +11,14 @@ export default async function WorkspaceLayout({
   const user = await getWorkspaceUser();
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar user={user} />
-      <main className="flex-1 overflow-y-auto">
-        <Header user={user} />
-        {children}
-      </main>
-    </div>
+    <ToastProvider>
+      <div className="flex h-screen bg-gray-50">
+        <Sidebar user={user} />
+        <main className="flex-1 overflow-y-auto">
+          <Header user={user} />
+          {children}
+        </main>
+      </div>
+    </ToastProvider>
   );
 }
