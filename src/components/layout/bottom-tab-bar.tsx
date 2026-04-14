@@ -29,7 +29,7 @@ function getTabs(portal: "dashboard" | "agent"): TabItem[] {
       { route: "/agent/dashboard", label: "Accueil", icon: Home },
       { route: "/agent/tasks", label: "Taches", icon: CheckSquare },
       { isCapture: true },
-      { route: "/notifications", label: "Alertes", icon: Bell },
+      { route: "/agent/notifications", label: "Alertes", icon: Bell },
       { route: "/agent/profile", label: "Profil", icon: User },
     ];
   }
