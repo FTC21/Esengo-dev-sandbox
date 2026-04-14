@@ -1,8 +1,10 @@
+import { AuditViewer } from "@/components/audit/audit-viewer";
+
 export default function AuditLog() {
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold">Journal d&apos;audit</h1>
-      <p className="mt-2 text-sm text-gray-500">Description - contenu a venir (P12)</p>
+    <div className="mx-auto max-w-5xl p-6">
+      <h1 className="mb-6 text-xl font-semibold text-gray-900">Journal d&apos;audit</h1>
+      <AuditViewer />
     </div>
   );
 }

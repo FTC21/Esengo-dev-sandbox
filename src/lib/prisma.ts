@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, RecordStatus } from "@/generated/prisma/client";
+import { createAuditExtension } from "@/server/db/audit-extension";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -11,9 +12,11 @@ if (!databaseUrl) {
 const globalForPrisma = globalThis as unknown as { prisma: ReturnType<typeof createPrismaClient> };
 
 function createPrismaClient() {
-  return new PrismaClient({
+  const rawClient = new PrismaClient({
     adapter: new PrismaPg({ connectionString: databaseUrl! }),
-  }).$extends({
+  });
+
+  const baseClient = rawClient.$extends({
     query: {
       // Auto-filter soft-deleted records on event tables
       operationalEvent: {
@@ -56,6 +59,8 @@ function createPrismaClient() {
       },
     },
   });
+
+  return baseClient.$extends(createAuditExtension(rawClient));
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
