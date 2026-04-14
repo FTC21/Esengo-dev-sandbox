@@ -1,10 +1,15 @@
 import { NotificationList } from "@/components/notifications/notification-list";
+import { TrustConsole } from "@/components/dq/trust-console";
 import { createTRPCContext } from "@/server/trpc/init";
 import { appRouter } from "@/server/trpc/router";
+import { getWorkspaceUser } from "@/server/workspace-user";
+import { PermissionHandle } from "@/shared/constants/permissions";
 
 export default async function NotificationsPage() {
   const caller = appRouter.createCaller(await createTRPCContext());
   const initialData = await caller.notification.list({ limit: 20 });
+  const user = await getWorkspaceUser();
+  const canViewTrust = user.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -27,6 +32,12 @@ export default async function NotificationsPage() {
           nextCursor: initialData.nextCursor,
         }}
       />
+      {canViewTrust ? (
+        <section className="mt-6 border-t border-gray-200 pt-6">
+          <h2 className="mb-4 text-lg font-semibold text-gray-800">Confiance des donnees</h2>
+          <TrustConsole />
+        </section>
+      ) : null}
     </div>
   );
 }

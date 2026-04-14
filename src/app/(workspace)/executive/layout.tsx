@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PermissionHandle } from "@/shared/constants/permissions";
+import { TrustBannerWrapper } from "@/components/dq/trust-banner-wrapper";
 import { getWorkspaceUser } from "@/server/workspace-user";
 
 export default async function ExecutiveLayout({
@@ -19,5 +20,10 @@ export default async function ExecutiveLayout({
     redirect("/agent/dashboard");
   }
 
-  return <div className="mx-auto max-w-[1440px] px-8 py-6">{children}</div>;
+  return (
+    <div>
+      <TrustBannerWrapper />
+      <div className="mx-auto max-w-[1440px] px-8 py-6">{children}</div>
+    </div>
+  );
 }

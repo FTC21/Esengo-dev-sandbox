@@ -59,6 +59,7 @@ export const PermissionHandle = {
 
   // -- WB3-Originated (3) - provisional, pending T34 amendment --
   MANAGE_USERS: "perm_manage_users",
+  MANAGE_ORGANIZATION: "perm_manage_organization",
   MANAGE_ROLES: "perm_manage_roles",
   OVERRIDE_WORKFLOW_RULES: "perm_override_workflow_rules",
 } as const;

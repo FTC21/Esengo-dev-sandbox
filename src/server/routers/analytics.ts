@@ -2,6 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { EntityType, RecordStatus, SignalStatus } from "@/generated/prisma/client";
 import { PermissionHandle } from "@/shared/constants/permissions";
+import { computeDTI } from "@/server/dq/dti-engine";
+import { DQ_MONITORS } from "@/server/dq/monitors";
+import type { DataTrustIndexPayload } from "@/shared/types/data-quality";
 import { getLastRefresh, TIMEFRAME_INTERVALS, wrapFeedPayload } from "@/server/utils/feed-helper";
 import { createTRPCRouter, departmentScopedProcedure, protectedProcedure } from "@/server/trpc/init";
 
@@ -360,8 +363,8 @@ export const analyticsRouter = createTRPCRouter({
 
   getReportingTrust: protectedProcedure.query(async ({ ctx }) => {
     const lastRefresh = await getLastRefresh(ctx.prisma);
-    const lastRefreshMs = lastRefresh ? new Date(lastRefresh).getTime() : 0;
-    const ageMs = Date.now() - lastRefreshMs;
+    const lastRefreshMs = lastRefresh ? new Date(lastRefresh).getTime() : Date.now();
+    const ageMinutes = Math.max(0, Math.round((Date.now() - lastRefreshMs) / 60_000));
 
     const systemSignalCount = await ctx.prisma.signal.count({
       where: {
@@ -373,28 +376,96 @@ export const analyticsRouter = createTRPCRouter({
       },
     });
 
-    const refreshInterval = 2 * 60 * 1000;
-    let trustState: "green" | "amber" | "red";
+    const dtiResult = await computeDTI({
+      organizationId: ctx.organizationId,
+      evaluationDate: new Date(),
+      lookbackWindow: "24h",
+    });
 
-    if (ageMs > refreshInterval * 5 || systemSignalCount > 0) {
-      trustState = "red";
-    } else if (ageMs > refreshInterval * 2) {
-      trustState = "amber";
-    } else {
-      trustState = "green";
+    const monitors = DQ_MONITORS.map((monitor) => {
+      const res = dtiResult.monitorResults.find((item) => item.monitorHandle === monitor.handle);
+      return {
+        handle: monitor.handle,
+        labelFr: monitor.labelFr,
+        dimension: monitor.dimension,
+        score: res?.score ?? 0,
+        trend: dtiResult.trend,
+        evaluatedAt: res?.evaluatedAt?.toISOString() ?? new Date().toISOString(),
+      };
+    });
+
+    const alerts: DataTrustIndexPayload["alerts"] = [];
+    if (dtiResult.overall < 40) {
+      alerts.push({
+        signalHandle: "signal_dti_critical",
+        severity: "critical",
+        messageFr: `Indice de confiance critique: ${dtiResult.overall.toFixed(1)}%. Donnees non fiables.`,
+        triggeredAt: new Date().toISOString(),
+      });
+    } else if (dtiResult.overall < 60) {
+      alerts.push({
+        signalHandle: "signal_dti_degraded",
+        severity: "high",
+        messageFr: `Indice de confiance degrade: ${dtiResult.overall.toFixed(1)}%. Verifiez la qualite des donnees.`,
+        triggeredAt: new Date().toISOString(),
+      });
     }
 
+    const trustState: "green" | "amber" | "red" =
+      dtiResult.overall < 40 ? "red" : dtiResult.overall < 60 ? "amber" : "green";
+    const now = new Date().toISOString();
     return wrapFeedPayload(
       {
         trustState,
-        lastRefreshedAt: lastRefresh,
-        ageMinutes: Math.max(0, Math.round(ageMs / 60_000)),
+        ageMinutes,
         systemSignalCount,
+        dti: {
+          overall: dtiResult.overall,
+          validation: dtiResult.validation,
+          freshness: dtiResult.freshness,
+          completeness: dtiResult.completeness,
+          consistency: dtiResult.consistency,
+          trend: dtiResult.trend,
+          evaluatedAt: now,
+        },
+        monitors,
+        alerts,
       },
       "feed_reporting_trust",
       "high",
-      lastRefresh,
+      now,
     );
+  }),
+
+  refreshDTI: protectedProcedure.mutation(async ({ ctx }) => {
+    if (!ctx.permissions?.includes(PermissionHandle.MANAGE_ORGANIZATION)) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Acces reserve aux administrateurs (L4+).",
+      });
+    }
+
+    const dtiResult = await computeDTI({
+      organizationId: ctx.organizationId,
+      evaluationDate: new Date(),
+      lookbackWindow: "24h",
+    });
+
+    await ctx.prisma.$executeRawUnsafe(
+      `INSERT INTO public.dq_trust_index (
+        organization_id, overall_score, validation_score, freshness_score,
+        completeness_score, consistency_score, trend, evaluated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+      ctx.organizationId,
+      dtiResult.overall,
+      dtiResult.validation,
+      dtiResult.freshness,
+      dtiResult.completeness,
+      dtiResult.consistency,
+      dtiResult.trend,
+    );
+
+    return { persisted: true, overall: dtiResult.overall };
   }),
 
   getEntityTimeline: protectedProcedure
