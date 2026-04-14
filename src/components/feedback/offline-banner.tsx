@@ -24,7 +24,7 @@ const BANNER_CONFIG: Record<
   },
 };
 
-/** Sticky connectivity banner (§3.5.6). */
+/** Connectivity banner rendered below workspace header (§3.5.6). */
 export function OfflineBanner() {
   const connectivity = useConnectivity();
   const config = BANNER_CONFIG[connectivity];
@@ -33,7 +33,7 @@ export function OfflineBanner() {
 
   return (
     <div
-      className={`sticky top-14 z-30 px-4 py-2 text-center text-sm font-medium ${config.bg} ${config.text}`}
+      className={`w-full px-4 py-2 text-center text-sm font-medium ${config.bg} ${config.text}`}
     >
       {config.message}
     </div>

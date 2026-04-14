@@ -15,11 +15,11 @@ export default async function WorkspaceLayout({
   return (
     <ToastProvider>
       <QueueFlushProvider>
-        <OfflineBanner />
         <div className="flex h-screen bg-gray-50">
           <Sidebar user={user} />
           <main className="flex-1 overflow-y-auto">
             <Header user={user} />
+            <OfflineBanner />
             {children}
           </main>
         </div>
