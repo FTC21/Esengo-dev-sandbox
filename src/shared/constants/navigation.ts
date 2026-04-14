@@ -47,6 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Prospects", href: "/agent/leads", icon: UserPlus, permission: PermissionHandle.VIEW_OWN_RECORDS },
       { label: "Opportunites", href: "/agent/opportunities", icon: Briefcase, permission: PermissionHandle.VIEW_OWN_RECORDS },
       { label: "Presence", href: "/agent/attendance", icon: Clock, permission: PermissionHandle.CREATE_OPERATIONAL_EVENTS },
+      { label: "Alertes", href: "/notifications", icon: Bell, permission: PermissionHandle.VIEW_OWN_RECORDS },
       { label: "Profil", href: "/agent/profile", icon: User, permission: PermissionHandle.VIEW_OWN_RECORDS },
     ],
   },

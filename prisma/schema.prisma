@@ -133,6 +133,7 @@ model Organization {
   siteEvents       SiteEvent[]
   assetEvents      AssetEvent[]
   signals          Signal[]
+  notifications    Notification[]
   kpiTargets       KpiTarget[]
   auditEntries     AuditEntry[]
 
@@ -240,6 +241,8 @@ model User {
   assetEventsAsActor         AssetEvent[]       @relation("AssetEventActor")
   assetEventsAsCreator       AssetEvent[]       @relation("AssetEventCreator")
   createdKpiTargets          KpiTarget[]        @relation("KpiTargetCreator")
+  notifications              Notification[]
+  notificationPreference     NotificationPreference?
   auditEntries               AuditEntry[]
 
   @@map("user")
@@ -1200,6 +1203,53 @@ model Signal {
   @@index([status])
   @@unique([organizationId, kpiHandle, scopeLevel, scopeKey, signalHandle, eventDate], map: "idx_signal_unique_evaluation")
   @@map("signal")
+  @@schema("public")
+}
+
+model Notification {
+  id                  String   @id @default(cuid())
+  organizationId      String   @map("organization_id")
+  signalId            String?  @map("signal_id")
+  signalHandle        String?  @map("signal_handle")
+  recipientUserId     String   @map("recipient_user_id")
+  titleFr             String   @map("title_fr")
+  bodyFr              String   @map("body_fr")
+  severity            String   @map("severity")
+  category            String   @map("category")
+  channelInApp        Boolean  @default(true) @map("channel_in_app")
+  channelWhatsApp     Boolean  @default(false) @map("channel_whatsapp")
+  channelEmail        Boolean  @default(false) @map("channel_email")
+  deliveredInApp      Boolean  @default(false) @map("delivered_in_app")
+  deliveredWhatsApp   Boolean  @default(false) @map("delivered_whatsapp")
+  deliveredEmail      Boolean  @default(false) @map("delivered_email")
+  readAt              DateTime? @map("read_at")
+  threadKey           String   @map("thread_key")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  recipient           User         @relation(fields: [recipientUserId], references: [id])
+
+  @@index([recipientUserId, createdAt(sort: Desc)])
+  @@index([organizationId, threadKey])
+  @@map("notification")
+  @@schema("public")
+}
+
+model NotificationPreference {
+  id              String   @id @default(cuid())
+  userId          String   @unique @map("user_id")
+  whatsappEnabled Boolean  @default(true) @map("whatsapp_enabled")
+  emailEnabled    Boolean  @default(true) @map("email_enabled")
+  digestEnabled   Boolean  @default(true) @map("digest_enabled")
+  quietHoursStart String?  @map("quiet_hours_start")
+  quietHoursEnd   String?  @map("quiet_hours_end")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@map("notification_preference")
   @@schema("public")
 }
 

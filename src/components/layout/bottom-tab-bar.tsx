@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CaptureActionSheet } from "@/components/layout/capture-action-sheet";
+import { NotificationBadge } from "@/components/layout/notification-badge";
 import { getPendingCount } from "@/lib/retry-queue";
 
 type TabItem =
@@ -140,6 +141,11 @@ export function BottomTabBar({
                         {pendingSync}
                       </span>
                     )}
+                  </div>
+                ) : route.includes("/notifications") ? (
+                  <div className="relative">
+                    <Icon className="h-5 w-5" aria-hidden />
+                    <NotificationBadge />
                   </div>
                 ) : (
                   <Icon className="h-5 w-5" aria-hidden />

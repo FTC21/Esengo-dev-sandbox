@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_SECTIONS, getHomeUrl } from "@/shared/constants/navigation";
+import { NotificationBadge } from "@/components/layout/notification-badge";
 import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
 
@@ -44,13 +45,20 @@ export function Sidebar({ user }: SidebarProps) {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-2 text-sm",
+                      "relative flex items-center gap-3 px-4 py-2 text-sm",
                       isActive
                         ? "border-r-2 border-blue-700 bg-blue-50 font-medium text-blue-700"
                         : "text-gray-700 hover:bg-gray-50",
                     )}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    {item.href.includes("notifications") ? (
+                      <div className="relative shrink-0">
+                        <Icon className="h-4 w-4" />
+                        <NotificationBadge />
+                      </div>
+                    ) : (
+                      <Icon className="h-4 w-4 shrink-0" />
+                    )}
                     {item.label}
                   </Link>
                 );
