@@ -136,6 +136,7 @@ model Organization {
   notifications    Notification[]
   kpiTargets       KpiTarget[]
   auditEntries     AuditEntry[]
+  correctionRequests CorrectionRequest[]
 
   @@map("organization")
   @@schema("public")
@@ -244,6 +245,8 @@ model User {
   notifications              Notification[]
   notificationPreference     NotificationPreference?
   auditEntries               AuditEntry[]
+  correctionsReviewed        CorrectionRequest[] @relation("CorrectionReviewer")
+  correctionsReported        CorrectionRequest[] @relation("CorrectionReporter")
 
   @@map("user")
   @@schema("public")
@@ -1303,6 +1306,43 @@ model KpiTarget {
   @@index([organizationId])
   @@index([kpiHandle])
   @@map("kpi_target")
+  @@schema("public")
+}
+
+// ============================================================================
+// MODULE: GOVERNANCE — Correction Request
+// ============================================================================
+// Authority: WB3 §7.4.4 (A++ LOCKED)
+// Build Phase: 4
+// ============================================================================
+model CorrectionRequest {
+  id                String   @id @default(cuid())
+  organizationId    String   @map("organization_id")
+  entityType        String   @map("entity_type")
+  recordId          String   @map("record_id")
+  errorRuleHandle   String?  @map("error_rule_handle")
+  corrections       Json     @default("[]")
+  status            String   @default("flagged")
+  detectedBy        String   @map("detected_by")
+  flaggedAt         DateTime @default(now()) @map("flagged_at")
+  reviewedByUserId  String?  @map("reviewed_by_user_id")
+  reviewedAt        DateTime? @map("reviewed_at")
+  correctedAt       DateTime? @map("corrected_at")
+  rejectionReason   String?  @map("rejection_reason")
+  reportedByUserId  String?  @map("reported_by_user_id")
+  reportDescription String?  @map("report_description")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  reviewedByUser User? @relation("CorrectionReviewer", fields: [reviewedByUserId], references: [id])
+  reportedByUser User? @relation("CorrectionReporter", fields: [reportedByUserId], references: [id])
+
+  @@index([organizationId, status])
+  @@index([organizationId, entityType, recordId])
+  @@index([organizationId, errorRuleHandle])
+  @@map("correction_request")
   @@schema("public")
 }
 
