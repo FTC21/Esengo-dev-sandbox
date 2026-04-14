@@ -1,8 +1,8 @@
 import { CompositeScore } from "@/components/dashboard/composite-score";
 import { DeviationTable } from "@/components/dashboard/deviation-table";
-import { FreshnessBadge } from "@/components/dashboard/freshness-badge";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { SignalBannerStrip } from "@/components/dashboard/signal-banner-strip";
+import { StaleBadge } from "@/components/dashboard/stale-badge";
 import { TimeframeSelector } from "@/components/dashboard/timeframe-selector";
 import { appRouter } from "@/server/trpc/router";
 import { createTRPCContext } from "@/server/trpc/init";
@@ -55,12 +55,13 @@ export default async function ManagerDashboard({
   const caller = appRouter.createCaller(await createTRPCContext());
   const timeframe = params.timeframe;
 
-  const data = await caller.analytics.getManagerSummary({
+  const feed = await caller.analytics.getManagerSummary({
     timeframe:
       timeframe === "day" || timeframe === "week" || timeframe === "month" || timeframe === "quarter"
         ? timeframe
         : "week",
   });
+  const data = feed.data;
 
   const isL3 = data.scope.level === "department";
   const kv = (handle: string) => data.composites[handle]?.value ?? data.atomicKpis[handle]?.value ?? null;
@@ -95,7 +96,6 @@ export default async function ManagerDashboard({
           <h1 className="text-xl font-semibold text-gray-900">
             {isL3 ? "Intelligence departementale" : "Intelligence equipe"}
           </h1>
-          <FreshnessBadge lastRefreshedAt={data.lastRefreshedAt} />
         </div>
         <TimeframeSelector />
       </div>
@@ -110,6 +110,7 @@ export default async function ManagerDashboard({
           thresholdValue: Number(signal.thresholdValue),
         }))}
       />
+      <StaleBadge payload={feed} />
 
       <section className="mb-8">
         <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-gray-500">Performance</h2>
@@ -141,6 +142,7 @@ export default async function ManagerDashboard({
             label="Taux de completion"
             value={kv("kpi_task_completion_rate")}
             format="percent"
+            kpiHandle="kpi_task_completion_rate"
             trend={kvTrend("kpi_task_completion_rate")}
             signalState={signalFor("kpi_task_completion_rate")}
           />
@@ -148,6 +150,7 @@ export default async function ManagerDashboard({
             label="Volume de taches"
             value={kv("kpi_task_volume")}
             format="number"
+            kpiHandle="kpi_task_volume"
             trend={kvTrend("kpi_task_volume")}
             signalState={signalFor("kpi_task_volume")}
           />
@@ -155,6 +158,7 @@ export default async function ManagerDashboard({
             label="Ratio de blocage"
             value={kv("kpi_blocked_time_ratio")}
             format="percent"
+            kpiHandle="kpi_blocked_time_ratio"
             trend={kvTrend("kpi_blocked_time_ratio")}
             signalState={signalFor("kpi_blocked_time_ratio")}
           />
@@ -173,6 +177,7 @@ export default async function ManagerDashboard({
             label="Taux d'incidents"
             value={kv("kpi_incident_rate")}
             format="percent"
+            kpiHandle="kpi_incident_rate"
             trend={kvTrend("kpi_incident_rate")}
             signalState={signalFor("kpi_incident_rate")}
           />
@@ -180,6 +185,7 @@ export default async function ManagerDashboard({
             label="Temps moyen resolution"
             value={kv("kpi_mttr")}
             format="minutes"
+            kpiHandle="kpi_mttr"
             trend={kvTrend("kpi_mttr")}
             signalState={signalFor("kpi_mttr")}
           />
@@ -194,11 +200,17 @@ export default async function ManagerDashboard({
             value={kv("kpi_team_productivity_score")}
             signalState={signalFor("kpi_team_productivity_score")}
           />
-          <MetricCard label="Presence" value={kv("kpi_attendance_rate")} format="percent" />
+          <MetricCard
+            label="Presence"
+            value={kv("kpi_attendance_rate")}
+            format="percent"
+            kpiHandle="kpi_attendance_rate"
+          />
           <MetricCard
             label="Conformite SLA"
             value={kv("kpi_sla_compliance_rate")}
             format="percent"
+            kpiHandle="kpi_sla_compliance_rate"
             trend={kvTrend("kpi_sla_compliance_rate")}
             signalState={signalFor("kpi_sla_compliance_rate")}
           />
@@ -213,15 +225,26 @@ export default async function ManagerDashboard({
       <section className="mb-8">
         <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-gray-500">Pipeline commercial</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <MetricCard label="Taux de qualification" value={kv("kpi_qualification_rate")} format="percent" />
+          <MetricCard
+            label="Taux de qualification"
+            value={kv("kpi_qualification_rate")}
+            format="percent"
+            kpiHandle="kpi_qualification_rate"
+          />
           <MetricCard
             label="Taux de conversion"
             value={kv("kpi_win_rate")}
             format="percent"
+            kpiHandle="kpi_win_rate"
             trend={kvTrend("kpi_win_rate")}
             signalState={signalFor("kpi_win_rate")}
           />
-          <MetricCard label="Velocite pipeline" value={kv("kpi_pipeline_velocity")} format="days" />
+          <MetricCard
+            label="Velocite pipeline"
+            value={kv("kpi_pipeline_velocity")}
+            format="days"
+            kpiHandle="kpi_pipeline_velocity"
+          />
         </div>
       </section>
 
@@ -233,11 +256,17 @@ export default async function ManagerDashboard({
             value={kv("kpi_data_integrity_score")}
             signalState={signalFor("kpi_data_integrity_score")}
           />
-          <MetricCard label="Rendement 1er passage" value={kv("kpi_first_pass_yield")} format="percent" />
+          <MetricCard
+            label="Rendement 1er passage"
+            value={kv("kpi_first_pass_yield")}
+            format="percent"
+            kpiHandle="kpi_first_pass_yield"
+          />
           <MetricCard
             label="Taux de reprise"
             value={kv("kpi_rework_rate")}
             format="percent"
+            kpiHandle="kpi_rework_rate"
             trend={kvTrend("kpi_rework_rate")}
             signalState={signalFor("kpi_rework_rate")}
           />
@@ -258,6 +287,7 @@ export default async function ManagerDashboard({
             label="Latence ingestion"
             value={kv("kpi_ingestion_latency")}
             format="minutes"
+            kpiHandle="kpi_ingestion_latency"
             trend={kvTrend("kpi_ingestion_latency")}
             signalState={signalFor("kpi_ingestion_latency")}
           />
