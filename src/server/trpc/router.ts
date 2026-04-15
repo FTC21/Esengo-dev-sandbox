@@ -15,6 +15,7 @@ import { analyticsRouter } from "@/server/routers/analytics";
 import { notificationRouter } from "@/server/routers/notification";
 import { auditRouter } from "@/server/routers/audit";
 import { correctionRouter } from "@/server/routers/corrections";
+import { processingRouter } from "@/server/routers/processing";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -38,6 +39,7 @@ export const appRouter = createTRPCRouter({
   notification: notificationRouter,
   audit: auditRouter,
   corrections: correctionRouter,
+  processing: processingRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
