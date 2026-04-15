@@ -14,6 +14,18 @@
     "test:e2e:3g": "playwright test --grep '3G'",
     "test:e2e:probe": "playwright test --grep 'cross-tenant'",
     "test:kpi:gold": "vitest run src/test/kpi-gold-set.test.ts",
+    "verify:all": "vitest run --config vitest.integration.config.ts src/test/verification/",
+    "verify:v1": "vitest run --config vitest.integration.config.ts src/test/verification/v1-write-audit.test.ts",
+    "verify:v2": "vitest run --config vitest.integration.config.ts src/test/verification/v2-write-kpi.test.ts",
+    "verify:v3": "vitest run --config vitest.integration.config.ts src/test/verification/v3-kpi-signal-notification.test.ts",
+    "verify:v4": "vitest run --config vitest.integration.config.ts src/test/verification/v4-write-workflow-guard.test.ts",
+    "verify:v5": "vitest run --config vitest.integration.config.ts src/test/verification/v5-auth-rls-isolation.test.ts",
+    "verify:v6": "vitest run --config vitest.integration.config.ts src/test/verification/v6-validation-dq-banner.test.ts",
+    "verify:v7": "vitest run --config vitest.integration.config.ts src/test/verification/v7-error-correction-kpi.test.ts",
+    "verify:v8": "vitest run --config vitest.integration.config.ts src/test/verification/v8-offline-queue-sync.test.ts",
+    "verify:v9": "vitest run --config vitest.integration.config.ts src/test/verification/v9-schema-zod-metadata.test.ts",
+    "verify:v10": "vitest run --config vitest.integration.config.ts src/test/verification/v10-golden-thread.test.ts",
+    "verify:invariants": "vitest run --config vitest.integration.config.ts src/test/verification/invariants.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
