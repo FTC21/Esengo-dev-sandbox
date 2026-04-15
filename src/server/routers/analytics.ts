@@ -84,6 +84,53 @@ async function queryRawOrEmpty<T>(
   }
 }
 
+type KpiQueryConfig = {
+  kpiHandle: string;
+  mvName: string;
+};
+
+async function queryKpiRowsByMv(
+  prisma: PrismaQueryRaw,
+  organizationId: string,
+  interval: string,
+  configs: KpiQueryConfig[],
+): Promise<KpiUnionRow[]> {
+  const settled = await Promise.allSettled(
+    configs.map((config) =>
+      prisma.$queryRawUnsafe<KpiUnionRow[]>(
+        `
+          SELECT $1::text AS kpi_handle, kpi_value, event_date
+          FROM analytics.${config.mvName}
+          WHERE organization_id = $2
+            AND event_date >= CURRENT_DATE - $3::INTERVAL
+            AND kpi_value IS NOT NULL
+          ORDER BY event_date DESC
+          LIMIT 2
+        `,
+        config.kpiHandle,
+        organizationId,
+        interval,
+      ),
+    ),
+  );
+
+  const rows: KpiUnionRow[] = [];
+  settled.forEach((result, index) => {
+    if (result.status === "fulfilled") {
+      rows.push(...result.value);
+      return;
+    }
+
+    const config = configs[index];
+    console.error(
+      `[analytics.getManagerSummary] Failed KPI MV query for ${config.mvName}`,
+      result.reason,
+    );
+  });
+
+  return rows;
+}
+
 const VALID_KPI_HANDLES = [
   "kpi_task_completion_rate",
   "kpi_task_volume",
@@ -121,56 +168,28 @@ export const analyticsRouter = createTRPCRouter({
         teamId: ctx.teamId,
       });
       const interval = TIMEFRAME_INTERVALS[input.timeframe];
+      const composites = await queryKpiRowsByMv(ctx.prisma, ctx.organizationId, interval, [
+        { kpiHandle: "kpi_operational_health_score", mvName: "mv_operational_health_score_org" },
+        { kpiHandle: "kpi_total_cost_of_risk", mvName: "mv_total_cost_of_risk_org" },
+        { kpiHandle: "kpi_risk_exposure_index", mvName: "mv_risk_exposure_index_org" },
+        { kpiHandle: "kpi_data_integrity_score", mvName: "mv_data_integrity_score_org" },
+        { kpiHandle: "kpi_execution_health_index", mvName: "mv_execution_health_index_org" },
+        { kpiHandle: "kpi_data_trust_index", mvName: "mv_data_trust_index_org" },
+      ]);
 
-      const compositesSql = `
-        (SELECT 'kpi_operational_health_score' AS kpi_handle, kpi_value, event_date FROM analytics.mv_operational_health_score_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_total_cost_of_risk', kpi_value, event_date FROM analytics.mv_total_cost_of_risk_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_risk_exposure_index', kpi_value, event_date FROM analytics.mv_risk_exposure_index_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_data_integrity_score', kpi_value, event_date FROM analytics.mv_data_integrity_score_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_execution_health_index', kpi_value, event_date FROM analytics.mv_execution_health_index_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_data_trust_index', kpi_value, event_date FROM analytics.mv_data_trust_index_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-      `;
-      const composites = await queryRawOrEmpty<KpiUnionRow>(
-        ctx.prisma,
-        compositesSql,
-        ctx.organizationId,
-        interval,
-      );
-
-      const atomicKpisSql = `
-        (SELECT 'kpi_task_completion_rate' AS kpi_handle, kpi_value, event_date FROM analytics.mv_task_completion_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_task_volume', kpi_value, event_date FROM analytics.mv_task_volume_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_blocked_time_ratio', kpi_value, event_date FROM analytics.mv_blocked_time_ratio_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_attendance_rate', kpi_value, event_date FROM analytics.mv_attendance_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_sla_compliance_rate', kpi_value, event_date FROM analytics.mv_sla_compliance_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_qualification_rate', kpi_value, event_date FROM analytics.mv_qualification_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_win_rate', kpi_value, event_date FROM analytics.mv_win_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_pipeline_velocity', kpi_value, event_date FROM analytics.mv_pipeline_velocity_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_ingestion_latency', kpi_value, event_date FROM analytics.mv_ingestion_latency_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_incident_rate', kpi_value, event_date FROM analytics.mv_incident_rate_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-        UNION ALL
-        (SELECT 'kpi_mttr', kpi_value, event_date FROM analytics.mv_mttr_org WHERE organization_id = $1 AND event_date >= CURRENT_DATE - $2::INTERVAL ORDER BY event_date DESC LIMIT 2)
-      `;
-      const atomicKpis = await queryRawOrEmpty<KpiUnionRow>(
-        ctx.prisma,
-        atomicKpisSql,
-        ctx.organizationId,
-        interval,
-      );
+      const atomicKpis = await queryKpiRowsByMv(ctx.prisma, ctx.organizationId, interval, [
+        { kpiHandle: "kpi_task_completion_rate", mvName: "mv_task_completion_rate_org" },
+        { kpiHandle: "kpi_task_volume", mvName: "mv_task_volume_org" },
+        { kpiHandle: "kpi_blocked_time_ratio", mvName: "mv_blocked_time_ratio_org" },
+        { kpiHandle: "kpi_attendance_rate", mvName: "mv_attendance_rate_org" },
+        { kpiHandle: "kpi_sla_compliance_rate", mvName: "mv_sla_compliance_rate_org" },
+        { kpiHandle: "kpi_qualification_rate", mvName: "mv_qualification_rate_org" },
+        { kpiHandle: "kpi_win_rate", mvName: "mv_win_rate_org" },
+        { kpiHandle: "kpi_pipeline_velocity", mvName: "mv_pipeline_velocity_org" },
+        { kpiHandle: "kpi_ingestion_latency", mvName: "mv_ingestion_latency_org" },
+        { kpiHandle: "kpi_incident_rate", mvName: "mv_incident_rate_org" },
+        { kpiHandle: "kpi_mttr", mvName: "mv_mttr_org" },
+      ]);
 
       const benchmarks = await queryRawOrEmpty<{
         kpi_handle: string;
