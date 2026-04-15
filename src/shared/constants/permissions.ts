@@ -65,3 +65,42 @@ export const PermissionHandle = {
 } as const;
 
 export type PermissionHandleValue = (typeof PermissionHandle)[keyof typeof PermissionHandle];
+
+// Alias kept for P21 compatibility while preserving existing imports.
+export const PERMISSION = PermissionHandle;
+
+/** Permission categories for SoD checks and governance guards.
+ * `perm_view_restricted_logs` intentionally maps to `audit_restricted`
+ * to support SoD Rule #4 separation from standard audit visibility. */
+export const PERMISSION_CATEGORIES: Record<string, string> = {
+  perm_view_own_records: "visibility",
+  perm_view_team_records: "visibility",
+  perm_view_department_records: "visibility",
+  perm_view_enterprise_records: "visibility",
+  perm_create_operational_events: "execution",
+  perm_update_editable_records: "execution",
+  perm_submit_forms: "execution",
+  perm_trigger_workflow_transition: "workflow",
+  perm_approve_workflow_action: "approval",
+  perm_reject_workflow_action: "approval",
+  perm_reopen_closed_records: "exception",
+  perm_override_validation_rule: "override",
+  perm_correct_erroneous_records: "correction",
+  perm_resolve_sync_conflicts: "correction",
+  perm_manage_quarantine_items: "exception",
+  perm_run_bulk_operations: "batch",
+  perm_use_api_integration: "integration",
+  perm_view_audit_records: "audit",
+  perm_view_restricted_logs: "audit_restricted",
+  perm_export_sensitive_data: "data_movement",
+  perm_manage_permissions: "administration",
+  perm_manage_reference_data: "administration",
+  perm_manage_validation_rules: "administration",
+  perm_manage_monitoring_thresholds: "administration",
+  perm_access_security_controls: "administration",
+  // Existing provisional permissions (kept for backward compatibility).
+  perm_manage_users: "administration",
+  perm_manage_organization: "administration",
+  perm_manage_roles: "administration",
+  perm_override_workflow_rules: "override",
+};

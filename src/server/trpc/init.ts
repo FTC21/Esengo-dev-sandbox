@@ -1,10 +1,13 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
+import { createHash } from "crypto";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
 import { PermissionHandle } from "@/shared/constants/permissions";
 import { formatZodError } from "@/shared/utils/french-errors";
+import { auditAccessDenial } from "@/server/rbac/access-denial";
+import { getCachedPermissions, setCachedPermissions } from "@/server/rbac/permission-cache";
 
 // Context creation — runs on every tRPC request
 export async function createTRPCContext() {
@@ -76,22 +79,38 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
     });
   }
 
-  // Load permissions from database based on user's role
-  const userRecord = await ctx.prisma.user.findUnique({
-    where: { id: ctx.userId },
-    include: {
-      role: {
-        include: {
-          rolePermissions: {
-            include: { permission: true },
+  // Session token hash is currently unavailable in context at this layer.
+  // Use deterministic fallback key segment (defense-in-depth placeholder).
+  const sessionHash = createHash("sha256").update("default").digest("hex").slice(0, 16);
+
+  let permissions = getCachedPermissions(ctx.userId, ctx.organizationId, sessionHash);
+  let userRecord: { departmentId: string | null; teamId: string | null } | null = null;
+
+  if (!permissions) {
+    const userWithRole = await ctx.prisma.user.findUnique({
+      where: { id: ctx.userId },
+      include: {
+        role: {
+          include: {
+            rolePermissions: {
+              include: { permission: true },
+            },
           },
         },
       },
-    },
-  });
+    });
 
-  const permissions =
-    userRecord?.role?.rolePermissions?.map((rp) => rp.permission.handle) ?? [];
+    permissions = userWithRole?.role?.rolePermissions?.map((rp) => rp.permission.handle) ?? [];
+    userRecord = userWithRole
+      ? { departmentId: userWithRole.departmentId, teamId: userWithRole.teamId }
+      : null;
+    setCachedPermissions(ctx.userId, ctx.organizationId, sessionHash, permissions);
+  } else {
+    userRecord = await ctx.prisma.user.findUnique({
+      where: { id: ctx.userId },
+      select: { departmentId: true, teamId: true },
+    });
+  }
 
   return next({
     ctx: {
@@ -106,17 +125,38 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   });
 });
 
+export async function requirePermission(
+  ctx: {
+    prisma: TRPCContext["prisma"];
+    userId: string;
+    organizationId: string;
+    permissions: string[];
+  },
+  permissionHandle: string,
+  procedureName: string,
+): Promise<void> {
+  if (ctx.permissions.includes(permissionHandle)) return;
+
+  await auditAccessDenial(ctx.prisma, {
+    performedByUserId: ctx.userId,
+    organizationId: ctx.organizationId,
+    requiredPermission: permissionHandle,
+    userPermissions: ctx.permissions,
+    procedureName,
+  });
+
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message: "Permission insuffisante.",
+  });
+}
+
 // ── teamScopedProcedure ──
 // Requires: perm_view_team_records
 // Used by: listTeamTasks, listTeamIncidents, listTeamLeads, listTeamOpportunities
 // Typical first role: role_supervisor
 export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  if (!ctx.permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "Accès aux données d'équipe requis.",
-    });
-  }
+  await requirePermission(ctx, PermissionHandle.VIEW_TEAM_RECORDS, "teamScopedProcedure");
   return next({ ctx });
 });
 
@@ -127,12 +167,11 @@ export const teamScopedProcedure = protectedProcedure.use(async ({ ctx, next }) 
 // SCOPE INCLUSIVITY: Includes all teams in the department
 export const departmentScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS)) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Accès aux données de département requis.",
-      });
-    }
+    await requirePermission(
+      ctx,
+      PermissionHandle.VIEW_DEPARTMENT_RECORDS,
+      "departmentScopedProcedure",
+    );
     return next({ ctx });
   },
 );
@@ -144,12 +183,11 @@ export const departmentScopedProcedure = protectedProcedure.use(
 // SCOPE INCLUSIVITY: Includes all departments and teams in the organization
 export const enterpriseScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes(PermissionHandle.VIEW_ENTERPRISE_RECORDS)) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Accès aux données d'entreprise requis.",
-      });
-    }
+    await requirePermission(
+      ctx,
+      PermissionHandle.VIEW_ENTERPRISE_RECORDS,
+      "enterpriseScopedProcedure",
+    );
     return next({ ctx });
   },
 );
@@ -160,12 +198,11 @@ export const enterpriseScopedProcedure = protectedProcedure.use(
 // Typical first role: role_manager
 export const managerScopedProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.permissions.includes(PermissionHandle.APPROVE_WORKFLOW_ACTION)) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Droits de responsable requis.",
-      });
-    }
+    await requirePermission(
+      ctx,
+      PermissionHandle.APPROVE_WORKFLOW_ACTION,
+      "managerScopedProcedure",
+    );
     return next({ ctx });
   },
 );
@@ -175,12 +212,7 @@ export const managerScopedProcedure = protectedProcedure.use(
 // Used by: Admin operations (Phase 5)
 // Typical first role: role_system_admin
 export const adminScopedProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  if (!ctx.permissions.includes(PermissionHandle.MANAGE_USERS)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "Droits d'administrateur requis.",
-    });
-  }
+  await requirePermission(ctx, PermissionHandle.MANAGE_USERS, "adminScopedProcedure");
   return next({ ctx });
 });
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { TRPCError } from "@trpc/server";
 import { PermissionHandle } from "@/shared/constants/permissions";
-import { createTRPCRouter, protectedProcedure } from "@/server/trpc/init";
+import { filterSelfAuditEntries } from "@/server/rbac/sod-record-level";
+import { createTRPCRouter, protectedProcedure, requirePermission } from "@/server/trpc/init";
 
 const cursorSchema = z.object({
   limit: z.number().min(1).max(100).default(50),
@@ -9,15 +9,6 @@ const cursorSchema = z.object({
 });
 
 const actionSchema = z.enum(["CREATE", "UPDATE", "SOFT_DELETE"]);
-
-function ensurePermission(permissions: string[], permission: string): void {
-  if (!permissions.includes(permission)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "Vous n'avez pas la permission d'acceder aux journaux d'audit.",
-    });
-  }
-}
 
 export const auditRouter = createTRPCRouter({
   getByRecord: protectedProcedure
@@ -28,7 +19,7 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_AUDIT_RECORDS);
+      await requirePermission(ctx, PermissionHandle.VIEW_AUDIT_RECORDS, "audit.getByRecord");
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
@@ -46,8 +37,13 @@ export const auditRouter = createTRPCRouter({
         },
       });
 
-      const hasMore = entries.length > input.limit;
-      const items = hasMore ? entries.slice(0, input.limit) : entries;
+      const visibleEntries = filterSelfAuditEntries(
+        entries,
+        ctx.userId,
+        ctx.permissions.includes(PermissionHandle.VIEW_RESTRICTED_LOGS),
+      );
+      const hasMore = visibleEntries.length > input.limit;
+      const items = hasMore ? visibleEntries.slice(0, input.limit) : visibleEntries;
       return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
     }),
 
@@ -58,7 +54,7 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_AUDIT_RECORDS);
+      await requirePermission(ctx, PermissionHandle.VIEW_AUDIT_RECORDS, "audit.getByUser");
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
@@ -75,8 +71,13 @@ export const auditRouter = createTRPCRouter({
         },
       });
 
-      const hasMore = entries.length > input.limit;
-      const items = hasMore ? entries.slice(0, input.limit) : entries;
+      const visibleEntries = filterSelfAuditEntries(
+        entries,
+        ctx.userId,
+        ctx.permissions.includes(PermissionHandle.VIEW_RESTRICTED_LOGS),
+      );
+      const hasMore = visibleEntries.length > input.limit;
+      const items = hasMore ? visibleEntries.slice(0, input.limit) : visibleEntries;
       return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
     }),
 
@@ -89,7 +90,7 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_AUDIT_RECORDS);
+      await requirePermission(ctx, PermissionHandle.VIEW_AUDIT_RECORDS, "audit.getByTimeRange");
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
@@ -110,8 +111,13 @@ export const auditRouter = createTRPCRouter({
         },
       });
 
-      const hasMore = entries.length > input.limit;
-      const items = hasMore ? entries.slice(0, input.limit) : entries;
+      const visibleEntries = filterSelfAuditEntries(
+        entries,
+        ctx.userId,
+        ctx.permissions.includes(PermissionHandle.VIEW_RESTRICTED_LOGS),
+      );
+      const hasMore = visibleEntries.length > input.limit;
+      const items = hasMore ? visibleEntries.slice(0, input.limit) : visibleEntries;
       return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
     }),
 
@@ -122,7 +128,7 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_AUDIT_RECORDS);
+      await requirePermission(ctx, PermissionHandle.VIEW_AUDIT_RECORDS, "audit.getByAction");
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
@@ -139,8 +145,13 @@ export const auditRouter = createTRPCRouter({
         },
       });
 
-      const hasMore = entries.length > input.limit;
-      const items = hasMore ? entries.slice(0, input.limit) : entries;
+      const visibleEntries = filterSelfAuditEntries(
+        entries,
+        ctx.userId,
+        ctx.permissions.includes(PermissionHandle.VIEW_RESTRICTED_LOGS),
+      );
+      const hasMore = visibleEntries.length > input.limit;
+      const items = hasMore ? visibleEntries.slice(0, input.limit) : visibleEntries;
       return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
     }),
 
@@ -155,7 +166,7 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_AUDIT_RECORDS);
+      await requirePermission(ctx, PermissionHandle.VIEW_AUDIT_RECORDS, "audit.search");
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
@@ -182,8 +193,13 @@ export const auditRouter = createTRPCRouter({
         },
       });
 
-      const hasMore = entries.length > input.limit;
-      const items = hasMore ? entries.slice(0, input.limit) : entries;
+      const visibleEntries = filterSelfAuditEntries(
+        entries,
+        ctx.userId,
+        ctx.permissions.includes(PermissionHandle.VIEW_RESTRICTED_LOGS),
+      );
+      const hasMore = visibleEntries.length > input.limit;
+      const items = hasMore ? visibleEntries.slice(0, input.limit) : visibleEntries;
       return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
     }),
 
@@ -194,7 +210,11 @@ export const auditRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      ensurePermission(ctx.permissions, PermissionHandle.VIEW_RESTRICTED_LOGS);
+      await requirePermission(
+        ctx,
+        PermissionHandle.VIEW_RESTRICTED_LOGS,
+        "audit.getRestrictedLogs",
+      );
 
       const entries = await ctx.prisma.auditEntry.findMany({
         where: {
