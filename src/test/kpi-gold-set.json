@@ -1,0 +1,6 @@
+{
+  "_comment": "KPI Gold Set - pre-computed reference values from seed data",
+  "_usage": "pnpm test:kpi:gold compares KPI formula outputs against these values",
+  "_maintenance": "Update only when KPI formulas intentionally change in a documented PR",
+  "kpis": {}
+}

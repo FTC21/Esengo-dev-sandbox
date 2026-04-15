@@ -1,0 +1,28 @@
+name: BIS E2E
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+      - uses: supabase/setup-cli@v1
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - run: npx supabase start
+      - run: pnpm prisma db push
+      - run: npx supabase db push
+      - run: pnpm prisma db seed
+      - run: pnpm build
+      - run: pnpm test:e2e
+      - run: pnpm test:e2e:3g
+      - run: pnpm test:e2e:probe
+      - run: pnpm test:kpi:gold
