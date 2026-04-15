@@ -1899,13 +1899,45 @@ async function seedAssets() {
 // ============================================================================
 
 // Helper: Create a UTC date from Abidjan local time (UTC±0, no DST)
+function daysAgo(days: number, hour: number = 8): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
+
+const LEGACY_SIMULATION_WINDOW_END_EXCLUSIVE = new Date("2026-03-24T00:00:00.000Z");
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+function toRelativeDaysAgo(legacyDateOnly: string): number {
+  const legacyDate = new Date(`${legacyDateOnly}T00:00:00.000Z`);
+  const delta = Math.floor(
+    (LEGACY_SIMULATION_WINDOW_END_EXCLUSIVE.getTime() - legacyDate.getTime()) /
+      ONE_DAY_MS,
+  );
+
+  if (delta < 1 || delta > 21) {
+    throw new Error(
+      `Legacy seed date ${legacyDateOnly} is outside the expected 3-week simulation window.`,
+    );
+  }
+
+  return delta;
+}
+
 function dt(dateStr: string): Date {
-  return new Date(`${dateStr}:00.000Z`);
+  const [datePart, timePart] = dateStr.split("T");
+  const [hour, minute] = timePart.split(":").map(Number);
+  const d = daysAgo(toRelativeDaysAgo(datePart), hour);
+  d.setMinutes(minute, 0, 0);
+  return d;
 }
 
 // Helper: Extract just the date portion for eventDate field
 function dateOnly(dateStr: string): Date {
-  return new Date(`${dateStr.split("T")[0]}T00:00:00.000Z`);
+  const d = daysAgo(toRelativeDaysAgo(dateStr.split("T")[0]), 0);
+  d.setHours(0, 0, 0, 0);
+  return d;
 }
 
 // ============================================================================
