@@ -21,7 +21,16 @@ export function TRPCProvider({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 30 * 1000,
-            retry: 1,
+            retry: (failureCount, error: unknown) => {
+              const trpcError = error as {
+                data?: { code?: string };
+              };
+
+              return (
+                trpcError?.data?.code === "TIMEOUT" && failureCount < 2
+              );
+            },
+            retryDelay: 2000,
           },
         },
       }),
