@@ -48,7 +48,9 @@ next-env.d.ts
 /src/generated/prisma
 
 # temp files
+z_*.md
 z_temp_cursor_agent_prompt.md
 z_dev_credentials.md
+z_credentials.md
 z_functional_test_plan.md
 test-notif.sql
