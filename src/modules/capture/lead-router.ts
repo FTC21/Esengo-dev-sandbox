@@ -7,6 +7,7 @@ import {
   departmentScopedProcedure,
 } from "@/server/trpc/init";
 import { ingestEvent } from "@/modules/capture/service";
+import { applySession } from "@/lib/prisma-rls";
 import { createLeadSchema, updateLeadSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 import { PermissionHandle } from "@/shared/constants/permissions";
@@ -45,6 +46,7 @@ export const leadRouter = createTRPCRouter({
       }
 
       return ctx.prisma.$transaction(async (tx) => {
+        await applySession(tx, ctx.userId, ctx.organizationId);
         const defaultActivityType = await tx.refActivityType.findFirst({
           where: { handle: "administrative", isActive: true },
           select: { id: true },

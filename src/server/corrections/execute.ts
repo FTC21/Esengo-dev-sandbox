@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { FieldCorrection } from "@/shared/types/correction";
 import { ENTITY_ADAPTERS, UNCORRECTABLE_FIELDS, getCorrectionDelegate } from "@/server/corrections/adapters";
+import { applySession } from "@/lib/prisma-rls";
 import { validateMutation } from "@/server/validation/engine";
 
 interface CorrectionContext {
@@ -15,6 +16,7 @@ export async function executeCorrection(
   ctx: CorrectionContext,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await applySession(tx, ctx.userId, ctx.organizationId);
     const request = await tx.correctionRequest.findFirstOrThrow({
       where: { id: requestId, organizationId: ctx.organizationId, isActive: true },
     });

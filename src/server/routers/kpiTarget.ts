@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { KpiTarget } from "@/generated/prisma/client";
 import type { prisma } from "@/lib/prisma";
+import { applySession } from "@/lib/prisma-rls";
 import { PermissionHandle } from "@/shared/constants/permissions";
 import {
   TARGET_SOURCE_PRIORITY,
@@ -47,6 +48,7 @@ export const kpiTargetRouter = createTRPCRouter({
       const now = new Date();
 
       const target = await ctx.prisma.$transaction(async (tx) => {
+        await applySession(tx, ctx.userId, ctx.organizationId);
         await tx.kpiTarget.updateMany({
           where: {
             organizationId: ctx.organizationId,

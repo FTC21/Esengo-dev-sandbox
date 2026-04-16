@@ -19,6 +19,7 @@ export const notificationRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      // Self-scoped: filtered by ctx.userId.
       const notifications = await ctx.prisma.notification.findMany({
         where: {
           recipientUserId: ctx.userId,
@@ -42,6 +43,7 @@ export const notificationRouter = createTRPCRouter({
     }),
 
   getUnreadCount: protectedProcedure.query(async ({ ctx }) => {
+    // Self-scoped: filtered by ctx.userId.
     const count = await ctx.prisma.notification.count({
       where: {
         recipientUserId: ctx.userId,
@@ -56,6 +58,7 @@ export const notificationRouter = createTRPCRouter({
   markRead: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
+      // Self-scoped: filtered by ctx.userId.
       await ctx.prisma.notification.updateMany({
         where: {
           id: input.id,
@@ -68,6 +71,7 @@ export const notificationRouter = createTRPCRouter({
     }),
 
   markAllRead: protectedProcedure.mutation(async ({ ctx }) => {
+    // Self-scoped: filtered by ctx.userId.
     await ctx.prisma.notification.updateMany({
       where: {
         recipientUserId: ctx.userId,
@@ -81,6 +85,7 @@ export const notificationRouter = createTRPCRouter({
   }),
 
   getPreferences: protectedProcedure.query(async ({ ctx }) => {
+    // Self-scoped: filtered by ctx.userId.
     const prefs = await ctx.prisma.notificationPreference.findUnique({
       where: { userId: ctx.userId },
     });
@@ -107,6 +112,7 @@ export const notificationRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      // Self-scoped: filtered by ctx.userId.
       return ctx.prisma.notificationPreference.upsert({
         where: { userId: ctx.userId },
         create: {

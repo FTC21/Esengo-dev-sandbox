@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { createHash } from "crypto";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
+import { withRLS } from "@/lib/prisma-rls";
 import { PermissionHandle } from "@/shared/constants/permissions";
 import { formatZodError } from "@/shared/utils/french-errors";
 import { auditAccessDenial } from "@/server/rbac/access-denial";
@@ -16,14 +17,19 @@ export async function createTRPCContext() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const userId = user?.id ?? null;
+  const organizationId = (user?.user_metadata?.organization_id as string) ?? null;
+  const role = (user?.user_metadata?.role as string) ?? null;
+  const rlsPrisma = userId && organizationId ? prisma.$extends(withRLS(userId, organizationId)) : prisma;
+
   return {
-    prisma,
+    prisma: rlsPrisma,
     supabase,
     user,
     // These will be populated by the protected procedure middleware
-    userId: user?.id ?? null,
-    organizationId: (user?.user_metadata?.organization_id as string) ?? null,
-    role: (user?.user_metadata?.role as string) ?? null,
+    userId,
+    organizationId,
+    role,
   };
 }
 

@@ -38,6 +38,20 @@ function resolveDashboardScope(ctx: {
   };
 }
 
+function enforceAnalyticsAccess(permissions: string[]) {
+  const allowed =
+    permissions.includes(PermissionHandle.VIEW_TEAM_RECORDS) ||
+    permissions.includes(PermissionHandle.VIEW_DEPARTMENT_RECORDS) ||
+    permissions.includes(PermissionHandle.VIEW_ENTERPRISE_RECORDS);
+
+  if (!allowed) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Accès non autorisé — permission insuffisante",
+    });
+  }
+}
+
 function toNumber(value: unknown): number {
   if (typeof value === "number") return value;
   if (typeof value === "string") return Number(value);
@@ -162,6 +176,7 @@ export const analyticsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
       const scope = resolveDashboardScope({
         permissions: ctx.permissions,
         departmentId: ctx.departmentId,
@@ -244,6 +259,7 @@ export const analyticsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
       if (!VALID_KPI_HANDLES.includes(input.kpiHandle as (typeof VALID_KPI_HANDLES)[number])) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -317,6 +333,7 @@ export const analyticsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
       const isActiveFilter = input.status === "resolved" ? false : true;
 
       const signals = await ctx.prisma.signal.findMany({
@@ -350,6 +367,7 @@ export const analyticsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
       const alerts = await ctx.prisma.signal.findMany({
         where: {
           organizationId: ctx.organizationId,
@@ -371,16 +389,19 @@ export const analyticsRouter = createTRPCRouter({
         id: z.string().min(1),
       }),
     )
-    .query(async ({ ctx, input }) =>
-      ctx.prisma.signal.findFirst({
+    .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
+      return ctx.prisma.signal.findFirst({
         where: {
           id: input.id,
           organizationId: ctx.organizationId,
           recordStatus: RecordStatus.active,
         },
-      })),
+      });
+    }),
 
   getReportingTrust: protectedProcedure.query(async ({ ctx }) => {
+    enforceAnalyticsAccess(ctx.permissions);
     const lastRefresh = await getLastRefresh(ctx.prisma);
     const lastRefreshMs = lastRefresh ? new Date(lastRefresh).getTime() : Date.now();
     const ageMinutes = Math.max(0, Math.round((Date.now() - lastRefreshMs) / 60_000));
@@ -497,6 +518,7 @@ export const analyticsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      enforceAnalyticsAccess(ctx.permissions);
       const since = input.afterDate
         ? new Date(input.afterDate)
         : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);

@@ -56,8 +56,11 @@ async function clean() {
     }
   }
   console.log("✅ Supabase Auth users deleted.");
+
+  // audit.audit_entry is immutable (no DELETE/UPDATE). Use TRUNCATE in seed reset only.
+  await prisma.$executeRawUnsafe("TRUNCATE TABLE audit.audit_entry RESTART IDENTITY CASCADE");
+
   // --- Events first (deepest children) ---
-  await prisma.auditEntry.deleteMany();
   await prisma.assetEvent.deleteMany();
   await prisma.siteEvent.deleteMany();
   await prisma.clientEvent.deleteMany();
@@ -1146,8 +1149,14 @@ async function seedRolePermissions() {
     // STRATEGIC — Executive (enterprise read-only)
     role_executive: ["perm_view_enterprise_records"],
 
-    // STRATEGIC GOVERNANCE — CEO (enterprise + audit visibility)
-    role_ceo: ["perm_view_enterprise_records", "perm_view_audit_records"],
+    // STRATEGIC GOVERNANCE — CEO (enterprise + admin governance visibility)
+    role_ceo: [
+      "perm_view_enterprise_records",
+      "perm_view_audit_records",
+      "perm_manage_users",
+      "perm_manage_roles",
+      "perm_correct_erroneous_records",
+    ],
 
     // ADMINISTRATION — System Admin (governance permissions only, no operational)
     role_system_admin: [
@@ -1155,6 +1164,9 @@ async function seedRolePermissions() {
       "perm_manage_reference_data",
       "perm_manage_validation_rules",
       "perm_manage_monitoring_thresholds",
+      "perm_manage_users",
+      "perm_manage_roles",
+      "perm_correct_erroneous_records",
       "perm_view_audit_records",
       "perm_view_restricted_logs",
     ],
@@ -4904,6 +4916,19 @@ async function main() {
   await seedEntityRecords();
   await seedOperationalEvents();
   await seedTier1Events();
+
+  console.log("Refreshing materialized views...");
+  const materializedViews = await prisma.$queryRaw<Array<{ matviewname: string }>>`
+    SELECT matviewname
+    FROM pg_matviews
+    WHERE schemaname = 'analytics'
+    ORDER BY matviewname
+  `;
+
+  for (const { matviewname } of materializedViews) {
+    await prisma.$executeRawUnsafe(`REFRESH MATERIALIZED VIEW analytics.${matviewname}`);
+  }
+  console.log("Materialized views refreshed.");
 
   console.log("\n🎉 Seed complete!");
 }

@@ -6,10 +6,10 @@ import { PermissionHandle } from "@/shared/constants/permissions";
 
 export const processingRouter = createTRPCRouter({
   getRetryStats: protectedProcedure.query(async ({ ctx }) => {
-    if (!ctx.permissions?.includes(PermissionHandle.MANAGE_QUARANTINE_ITEMS)) {
+    if (!ctx.permissions?.includes(PermissionHandle.TRIGGER_WORKFLOW_TRANSITION)) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Acces reserve aux administrateurs (L4+).",
+        message: "Accès non autorisé — permission insuffisante",
       });
     }
 
@@ -50,10 +50,10 @@ export const processingRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      if (!ctx.permissions?.includes(PermissionHandle.MANAGE_QUARANTINE_ITEMS)) {
+      if (!ctx.permissions?.includes(PermissionHandle.TRIGGER_WORKFLOW_TRANSITION)) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Acces reserve aux administrateurs (L4+).",
+          message: "Accès non autorisé — permission insuffisante",
         });
       }
 
@@ -100,10 +100,10 @@ export const processingRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      if (!ctx.permissions?.includes(PermissionHandle.MANAGE_QUARANTINE_ITEMS)) {
+      if (!ctx.permissions?.includes(PermissionHandle.TRIGGER_WORKFLOW_TRANSITION)) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Acces reserve aux administrateurs (L4+).",
+          message: "Accès non autorisé — permission insuffisante",
         });
       }
 
@@ -171,10 +171,10 @@ export const processingRouter = createTRPCRouter({
     }),
 
   triggerRetryWorker: protectedProcedure.mutation(async ({ ctx }) => {
-    if (!ctx.permissions?.includes(PermissionHandle.MANAGE_QUARANTINE_ITEMS)) {
+    if (!ctx.permissions?.includes(PermissionHandle.TRIGGER_WORKFLOW_TRANSITION)) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Acces reserve aux administrateurs (L4+).",
+        message: "Accès non autorisé — permission insuffisante",
       });
     }
 

@@ -20,6 +20,13 @@ export const correctionRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Accès non autorisé — permission insuffisante",
+        });
+      }
+
       const entries = await ctx.prisma.correctionRequest.findMany({
         where: {
           organizationId: ctx.organizationId,
@@ -84,10 +91,10 @@ export const correctionRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      if (!ctx.permissions.includes(PermissionHandle.RESOLVE_SYNC_CONFLICTS)) {
+      if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Acces reserve aux gestionnaires autorises (L3+).",
+          message: "Accès non autorisé — permission insuffisante",
         });
       }
 
@@ -144,10 +151,10 @@ export const correctionRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      if (!ctx.permissions.includes(PermissionHandle.RESOLVE_SYNC_CONFLICTS)) {
+      if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Acces reserve aux gestionnaires autorises (L3+).",
+          message: "Accès non autorisé — permission insuffisante",
         });
       }
 
@@ -169,10 +176,10 @@ export const correctionRouter = createTRPCRouter({
   execute: protectedProcedure
     .input(z.object({ requestId: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      if (!ctx.permissions.includes(PermissionHandle.RESOLVE_SYNC_CONFLICTS)) {
+      if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Acces reserve aux gestionnaires autorises (L3+).",
+          message: "Accès non autorisé — permission insuffisante",
         });
       }
 
@@ -185,10 +192,10 @@ export const correctionRouter = createTRPCRouter({
     }),
 
   stats: protectedProcedure.query(async ({ ctx }) => {
-    if (!ctx.permissions.includes(PermissionHandle.RESOLVE_SYNC_CONFLICTS)) {
+    if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Acces reserve aux gestionnaires autorises (L3+).",
+        message: "Accès non autorisé — permission insuffisante",
       });
     }
 
@@ -235,5 +242,13 @@ export const correctionRouter = createTRPCRouter({
     };
   }),
 
-  getErrorRules: protectedProcedure.query(() => ERROR_RULES),
+  getErrorRules: protectedProcedure.query(({ ctx }) => {
+    if (!ctx.permissions.includes(PermissionHandle.CORRECT_ERRONEOUS_RECORDS)) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Accès non autorisé — permission insuffisante",
+      });
+    }
+    return ERROR_RULES;
+  }),
 });

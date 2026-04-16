@@ -56,7 +56,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Intelligence", href: "/manager/dashboard", icon: LayoutDashboard, permission: PermissionHandle.VIEW_TEAM_RECORDS },
       { label: "Equipe", href: "/manager/team", icon: Users, permission: PermissionHandle.VIEW_TEAM_RECORDS },
       { label: "KPIs", href: "/manager/kpi", icon: BarChart3, permission: PermissionHandle.VIEW_DEPARTMENT_RECORDS },
-      { label: "Signaux", href: "/manager/signals", icon: Bell, permission: PermissionHandle.VIEW_DEPARTMENT_RECORDS },
+      { label: "Alertes opérationnelles", href: "/manager/signals", icon: Bell, permission: PermissionHandle.VIEW_DEPARTMENT_RECORDS },
       { label: "Rapports", href: "/manager/reports", icon: FileText, permission: PermissionHandle.VIEW_DEPARTMENT_RECORDS },
     ],
   },
@@ -79,6 +79,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Cibles KPI", href: "/admin/targets", icon: Crosshair, permission: PermissionHandle.MANAGE_MONITORING_THRESHOLDS },
       { label: "Donnees de reference", href: "/admin/reference-data", icon: Database, permission: PermissionHandle.MANAGE_REFERENCE_DATA },
       { label: "Journal d'audit", href: "/admin/audit", icon: ScrollText, permission: PermissionHandle.VIEW_AUDIT_RECORDS },
+      { label: "Corrections", href: "/admin/corrections", icon: AlertTriangle, permission: PermissionHandle.CORRECT_ERRONEOUS_RECORDS },
     ],
   },
 ];
