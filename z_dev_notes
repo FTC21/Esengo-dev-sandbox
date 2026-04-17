@@ -1,0 +1,18 @@
+# 1. Start Supabase
+npx.cmd supabase start
+
+# 2. Copy env file and update with supabase status values
+cp .env.example .env
+npx.cmd supabase status
+
+# 3. Generate Prisma client (builds src/generated/prisma/)
+npx.cmd prisma generate
+
+# 4. Push schema to local DB
+npx.cmd prisma db push
+
+# 5. Seed data
+pnpm prisma db seed
+
+# 6. Start dev server
+pnpm dev
