@@ -81,6 +81,30 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /*
+   * UX-03 — Trust field + sync semantic tokens.
+   * Hex aligns with common Tailwind defaults; DESIGN.md may refine later.
+   */
+  --field-state-default-bg: #ffffff;
+  --field-state-default-border: #e5e7eb;
+  --field-state-auto-bg: #eff6ff;
+  --field-state-auto-border: #bfdbfe;
+  --field-state-auto-badge: #2563eb;
+  --field-state-locked-bg: #f3f4f6;
+  --field-state-locked-border: #d1d5db;
+  --field-state-locked-text: #6b7280;
+  --field-state-verified-bg: #ffffff;
+  --field-state-verified-border: #22c55e;
+  --field-state-verified-accent: #22c55e;
+  --field-state-inherited-bg: #fffbeb;
+  --field-state-inherited-border: #fbbf24;
+  --field-state-inherited-text: #b45309;
+
+  --sync-success: #22c55e;
+  --sync-pending: #f59e0b;
+  --sync-failed: #ef4444;
+  --sync-draft: #6b7280;
 }
 
 .dark {
