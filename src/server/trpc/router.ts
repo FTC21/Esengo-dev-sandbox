@@ -21,6 +21,7 @@ import { adminRouter } from "@/server/routers/admin";
 import { refDataRouter } from "@/server/routers/ref-data";
 import { entitySearchRouter } from "@/server/routers/entity-search";
 import { quickCreateRouter } from "@/server/routers/quick-create";
+import { duplicateCheckRouter } from "@/server/routers/duplicate-check";
 
 // Import module routers as they are created
 // import { authRouter } from "@/modules/auth/router";
@@ -50,6 +51,7 @@ export const appRouter = createTRPCRouter({
   refData: refDataRouter,
   entitySearch: entitySearchRouter,
   quickCreate: quickCreateRouter,
+  duplicateCheck: duplicateCheckRouter,
   // auth: authRouter,
   // Routers will be added as modules are built
 });
