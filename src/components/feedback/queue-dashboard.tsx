@@ -105,7 +105,7 @@ export function QueueDashboard() {
               )}
             </div>
             <div className="ml-2 flex items-center gap-1">
-              <SyncStatusBadge status={entry.status} />
+              <SyncStatusBadge state={entry.status} />
               {entry.status === "failed" && (
                 <>
                   <button
