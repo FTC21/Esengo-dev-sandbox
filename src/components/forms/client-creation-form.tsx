@@ -63,7 +63,7 @@ const clientCreationFormSchema = z.object({
 
 type ClientCreationFormValues = z.infer<typeof clientCreationFormSchema>;
 
-export type ClientCreatedPayload = inferRouterOutputs<AppRouter>["clients"]["createClient"];
+export type ClientCreatedPayload = inferRouterOutputs<AppRouter>["capture"]["createClient"];
 
 type ClientCreationFormProps = {
   onSuccess?: (client: ClientCreatedPayload) => void;
@@ -89,7 +89,7 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
     },
   });
 
-  const createClient = api.clients.createClient.useMutation({
+  const createClient = api.capture.createClient.useMutation({
     onSuccess: (created) => {
       setFeedback({ type: "success", message: "Client créé ✓" });
       form.reset({
@@ -272,3 +272,5 @@ export function ClientCreationForm({ onSuccess }: ClientCreationFormProps) {
     </Card>
   );
 }
+
+

@@ -224,4 +224,5 @@ export const adminScopedProcedure = protectedProcedure.use(async ({ ctx, next })
 
 // Router and middleware exports
 export const createTRPCRouter = t.router;
+export const mergeRouters = t.mergeRouters;
 export const createCallerFactory = t.createCallerFactory;

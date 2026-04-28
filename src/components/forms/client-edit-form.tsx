@@ -144,11 +144,11 @@ export function ClientEditForm({ client, open, onOpenChange, onSuccess }: Props)
     });
   }, [client, form]);
 
-  const updateClient = api.clients.updateClient.useMutation({
+  const updateClient = api.capture.updateClient.useMutation({
     onSuccess: async () => {
       setFeedback(null);
       onOpenChange(false);
-      await utils.clients.listClients.invalidate();
+      await utils.capture.listClients.invalidate();
       onSuccess?.();
     },
     onError: (error) => {
@@ -327,4 +327,6 @@ export function ClientEditForm({ client, open, onOpenChange, onSuccess }: Props)
     </Dialog>
   );
 }
+
+
 

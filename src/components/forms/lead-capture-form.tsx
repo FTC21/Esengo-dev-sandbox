@@ -56,7 +56,7 @@ export function LeadCaptureForm({ onSuccess }: LeadCaptureFormProps) {
     },
   });
 
-  const createLead = api.lead.createLead.useMutation({
+  const createLead = api.capture.createLead.useMutation({
     onSuccess: () => {
       setFeedback({ type: "success", message: "Prospect saisi ✓" });
       form.reset({
@@ -257,3 +257,5 @@ export function LeadCaptureForm({ onSuccess }: LeadCaptureFormProps) {
     </Card>
   );
 }
+
+

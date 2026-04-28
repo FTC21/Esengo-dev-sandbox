@@ -36,7 +36,7 @@ describe("§3.1 Task CRUD - Integration (Procedure -> DB -> Response)", () => {
         isBillable: false,
       },
     });
-    const task = await caller.task.getTask({ id: created.id });
+    const task = await caller.capture.getTask({ id: created.id });
     expect(task.id).toBe(created.id);
     expect(task.organizationId).toBe(tenant.org.id);
     expect(task.title).toBe("Integration Test Task");
@@ -49,7 +49,7 @@ describe("§3.1 Task CRUD - Integration (Procedure -> DB -> Response)", () => {
     } as never);
 
     await expect(
-      invalidCaller.task.listMyTasks({
+      invalidCaller.capture.listMyTasks({
         page: 1,
         pageSize: 20,
         sortField: "createdAt",
@@ -109,7 +109,7 @@ describe("§3.1 Task CRUD - Integration (Procedure -> DB -> Response)", () => {
     const tenant2 = await createTestTenant();
     const caller2 = appRouter.createCaller(tenant2.ctx as never);
 
-    await expect(caller2.task.getTask({ id: task.id })).rejects.toThrow("introuvable");
+    await expect(caller2.capture.getTask({ id: task.id })).rejects.toThrow("introuvable");
     await tenant2.cleanup();
   });
 });
@@ -168,3 +168,4 @@ describe("§7.6 RBAC Denial + Audit - Integration", () => {
     await testPrisma.role.delete({ where: { id: noPermissionRole.id } });
   });
 });
+

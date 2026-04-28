@@ -54,3 +54,4 @@ z_dev_credentials.md
 z_credentials.md
 z_functional_test_plan.md
 test-notif.sql
+*.log

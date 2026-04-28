@@ -69,7 +69,7 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
     },
   });
 
-  const createTask = api.task.createTask.useMutation({
+  const createTask = api.capture.createTask.useMutation({
     onSuccess: () => {
       setFeedback({ type: "success", message: "Tâche créée ✓" });
       form.reset({
@@ -379,3 +379,5 @@ export function TaskCreationForm({ onCreated }: TaskCreationFormProps) {
     </Card>
   );
 }
+
+

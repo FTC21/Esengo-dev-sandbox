@@ -108,7 +108,7 @@ export function TaskModificationForm({ task, open, onOpenChange, onSuccess }: Pr
     },
   });
 
-  const updateTask = api.task.updateTask.useMutation({
+  const updateTask = api.capture.updateTask.useMutation({
     onSuccess: () => {
       onOpenChange(false);
       onSuccess?.();
@@ -392,3 +392,5 @@ export function TaskModificationForm({ task, open, onOpenChange, onSuccess }: Pr
     </Dialog>
   );
 }
+
+

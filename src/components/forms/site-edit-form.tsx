@@ -87,11 +87,11 @@ export function SiteEditForm({ site, open, onOpenChange, onSuccess }: Props) {
     });
   }, [site, form]);
 
-  const updateSite = api.site.updateSite.useMutation({
+  const updateSite = api.capture.updateSite.useMutation({
     onSuccess: async () => {
       setFeedback(null);
       onOpenChange(false);
-      await utils.site.listSites.invalidate();
+      await utils.capture.listSites.invalidate();
       onSuccess?.();
     },
     onError: (error) => {
@@ -243,4 +243,6 @@ export function SiteEditForm({ site, open, onOpenChange, onSuccess }: Props) {
     </Dialog>
   );
 }
+
+
 

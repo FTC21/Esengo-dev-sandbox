@@ -34,7 +34,7 @@ const siteCreationFormSchema = z.object({
 
 type SiteCreationFormValues = z.infer<typeof siteCreationFormSchema>;
 
-export type SiteCreatedPayload = inferRouterOutputs<AppRouter>["site"]["createSite"];
+export type SiteCreatedPayload = inferRouterOutputs<AppRouter>["capture"]["createSite"];
 
 type SiteCreationFormProps = {
   onSuccess?: (site: SiteCreatedPayload) => void;
@@ -87,7 +87,7 @@ export function SiteCreationForm({ onSuccess }: SiteCreationFormProps) {
     );
   }
 
-  const createSite = api.site.createSite.useMutation({
+  const createSite = api.capture.createSite.useMutation({
     onSuccess: (created) => {
       setFeedback({ type: "success", message: "Bien créé ✓" });
       setGpsCoords(null);
@@ -265,3 +265,5 @@ export function SiteCreationForm({ onSuccess }: SiteCreationFormProps) {
     </Card>
   );
 }
+
+

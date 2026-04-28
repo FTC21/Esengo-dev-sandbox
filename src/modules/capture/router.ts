@@ -1,7 +1,15 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, protectedProcedure } from "@/server/trpc/init";
+import { createTRPCRouter, mergeRouters, protectedProcedure } from "@/server/trpc/init";
 import { ingestEvent } from "@/modules/capture/service";
+import { assetRouter } from "@/modules/capture/asset-router";
+import { clientRouter } from "@/modules/capture/client-router";
+import { incidentRouter } from "@/modules/capture/incident-router";
+import { leadRouter } from "@/modules/capture/lead-router";
+import { opportunityRouter } from "@/modules/capture/opportunity-router";
+import { projectRouter } from "@/modules/capture/project-router";
+import { siteRouter } from "@/modules/capture/site-router";
+import { taskRouter } from "@/modules/capture/task-router";
 import { entityTypeEnum, eventInputSchema } from "@/shared/schemas";
 import { attendanceCheckedOutPayloadSchema } from "@/shared/schemas/events/attendance";
 import { assetUsageRecordedPayloadSchema } from "@/shared/schemas/events/asset-usage";
@@ -113,7 +121,7 @@ const tier2TaskInputSchema = z.object({
   payload: z.record(z.string(), z.unknown()).optional(),
 });
 
-export const captureRouter = createTRPCRouter({
+const eventsRouter = createTRPCRouter({
   submitEvent: protectedProcedure
     .input(
       eventInputSchema.extend({
@@ -1292,3 +1300,15 @@ export const captureRouter = createTRPCRouter({
       }),
     ),
 });
+
+export const captureRouter = mergeRouters(
+  eventsRouter,
+  assetRouter,
+  clientRouter,
+  incidentRouter,
+  leadRouter,
+  opportunityRouter,
+  projectRouter,
+  siteRouter,
+  taskRouter,
+);

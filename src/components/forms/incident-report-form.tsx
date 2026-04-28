@@ -50,7 +50,7 @@ export function IncidentReportForm({ onSuccess }: IncidentReportFormProps) {
     },
   });
 
-  const createIncident = api.incident.createIncident.useMutation({
+  const createIncident = api.capture.createIncident.useMutation({
     onSuccess: () => {
       setFeedback({ type: "success", message: "Incident signalé ✓" });
       form.reset({
@@ -221,3 +221,5 @@ export function IncidentReportForm({ onSuccess }: IncidentReportFormProps) {
     </Card>
   );
 }
+
+

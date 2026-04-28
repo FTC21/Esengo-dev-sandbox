@@ -1,13 +1,5 @@
 import { createTRPCRouter } from "./init";
 import { captureRouter } from "@/modules/capture/router";
-import { taskRouter } from "@/modules/capture/task-router";
-import { incidentRouter } from "@/modules/capture/incident-router";
-import { leadRouter } from "@/modules/capture/lead-router";
-import { opportunityRouter } from "@/modules/capture/opportunity-router";
-import { clientRouter } from "@/modules/capture/client-router";
-import { siteRouter } from "@/modules/capture/site-router";
-import { projectRouter } from "@/modules/capture/project-router";
-import { assetRouter } from "@/modules/capture/asset-router";
 import { lookupRouter } from "@/modules/capture/lookup-router";
 import { workflowRouter } from "@/modules/workflow/router";
 import { kpiTargetRouter } from "@/server/routers/kpiTarget";
@@ -29,15 +21,6 @@ import { duplicateCheckRouter } from "@/server/routers/duplicate-check";
 
 export const appRouter = createTRPCRouter({
   capture: captureRouter,
-  task: taskRouter,
-  incident: incidentRouter,
-  lead: leadRouter,
-  opportunity: opportunityRouter,
-  /** Not named `client` — collides with tRPC React's built-in `.client` property. */
-  clients: clientRouter,
-  site: siteRouter,
-  project: projectRouter,
-  asset: assetRouter,
   lookup: lookupRouter,
   workflow: workflowRouter,
   kpiTarget: kpiTargetRouter,
