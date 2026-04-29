@@ -5,7 +5,7 @@ import {
   protectedProcedure,
   managerScopedProcedure,
 } from "@/server/trpc/init";
-import { createSiteSchema, updateSiteSchema, deactivateSiteSchema } from "@/shared/schemas";
+import { createSiteSchema, updateSiteSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const siteSortFieldEnum = z.enum(["name", "createdAt"]);
@@ -119,23 +119,32 @@ export const siteRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  deactivateSite: managerScopedProcedure
-    .input(deactivateSiteSchema)
+  deactivateSite:
+    managerScopedProcedure
+    .input(
+      z.object({
+        id: z.string({ error: "L'identifiant du site est requis." }),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.prisma.site.findFirst({
+      const site = await ctx.prisma.site.findFirst({
         where: { id: input.id, organizationId: ctx.organizationId },
-        select: { id: true },
+        select: { id: true, isActive: true },
       });
-      if (!existing) {
+      if (!site) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Site introuvable." });
       }
 
-      return ctx.prisma.site.update({
-        where: { id: existing.id },
+      if (!site.isActive) {
+        return { id: site.id, isActive: false };
+      }
+
+      const updated = await ctx.prisma.site.update({
+        where: { id: site.id },
         data: { isActive: false },
-        include: {
-          siteType: { select: { labelFr: true, handle: true } },
-        },
+        select: { id: true, isActive: true },
       });
+
+      return updated;
     }),
 });

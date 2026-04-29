@@ -5,7 +5,7 @@ import {
   protectedProcedure,
   managerScopedProcedure,
 } from "@/server/trpc/init";
-import { createAssetSchema, updateAssetSchema, deactivateAssetSchema } from "@/shared/schemas";
+import { createAssetSchema, updateAssetSchema } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
 const assetSortFieldEnum = z.enum(["name", "createdAt"]);
@@ -111,23 +111,32 @@ export const assetRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  deactivateAsset: managerScopedProcedure
-    .input(deactivateAssetSchema)
+  deactivateAsset:
+    managerScopedProcedure
+    .input(
+      z.object({
+        id: z.string({ error: "L'identifiant de l'actif est requis." }),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.prisma.asset.findFirst({
+      const asset = await ctx.prisma.asset.findFirst({
         where: { id: input.id, organizationId: ctx.organizationId },
-        select: { id: true },
+        select: { id: true, isActive: true },
       });
-      if (!existing) {
+      if (!asset) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Actif introuvable." });
       }
 
-      return ctx.prisma.asset.update({
-        where: { id: existing.id },
+      if (!asset.isActive) {
+        return { id: asset.id, isActive: false };
+      }
+
+      const updated = await ctx.prisma.asset.update({
+        where: { id: asset.id },
         data: { isActive: false },
-        include: {
-          assetType: { select: { labelFr: true, handle: true } },
-        },
+        select: { id: true, isActive: true },
       });
+
+      return updated;
     }),
 });

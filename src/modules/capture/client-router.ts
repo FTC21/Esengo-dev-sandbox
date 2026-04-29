@@ -8,7 +8,6 @@ import {
 import {
   createClientSchema,
   updateClientSchema,
-  deactivateClientSchema,
 } from "@/shared/schemas";
 import { offsetPaginationInputSchema } from "@/shared/schemas/base/pagination";
 
@@ -123,23 +122,33 @@ export const clientRouter = createTRPCRouter({
       return { items, totalCount, hasNextPage: skip + input.pageSize < totalCount };
     }),
 
-  deactivateClient: managerScopedProcedure
-    .input(deactivateClientSchema)
+  deactivateClient:
+    managerScopedProcedure
+    .input(
+      z.object({
+        id: z.string({ error: "L'identifiant du client est requis." }),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.prisma.client.findFirst({
+      const client = await ctx.prisma.client.findFirst({
         where: { id: input.id, organizationId: ctx.organizationId },
-        select: { id: true },
+        select: { id: true, isActive: true },
       });
-      if (!existing) {
+      if (!client) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Client introuvable." });
       }
 
-      return ctx.prisma.client.update({
-        where: { id: existing.id },
+      if (!client.isActive) {
+        return { id: client.id, isActive: false };
+      }
+
+      const updated = await ctx.prisma.client.update({
+        where: { id: client.id },
         data: { isActive: false },
-        include: {
-          clientType: { select: { labelFr: true, handle: true } },
-        },
+        select: { id: true, isActive: true },
       });
+
+      // Phase 4: generate AuditEntry here (§7.1)
+      return updated;
     }),
 });
