@@ -6,11 +6,9 @@ export default function AgentLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto min-h-screen max-w-lg">
-      <div className="px-4 py-4">{children}</div>
-      <div className="md:hidden">
-        <BottomTabBar portal="agent" withSpacer />
-      </div>
+    <div className="mx-auto min-h-full w-full max-w-[420px] md:max-w-none">
+      <div className="px-0 py-0 md:px-0 md:py-0">{children}</div>
+      <BottomTabBar portal="agent" withSpacer />
     </div>
   );
 }

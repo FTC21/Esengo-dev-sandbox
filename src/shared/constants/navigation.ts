@@ -21,6 +21,8 @@ import {
   ScrollText,
   Briefcase,
   ShieldCheck,
+  GitBranch,
+  Gauge,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PermissionHandle } from "@/shared/constants/permissions";
@@ -35,6 +37,31 @@ export interface NavItem {
 export interface NavSection {
   label: string;
   items: NavItem[];
+}
+
+/** Desktop sandbox prototypes — used as primary agent nav while on those routes. */
+export const DESKTOP_SANDBOX_AGENT_NAV: NavItem[] = [
+  { label: "Accueil", href: "/sandbox/home-desktop", icon: Home, permission: PermissionHandle.VIEW_OWN_RECORDS },
+  { label: "Tâches", href: "/agent/tasks", icon: CheckSquare, permission: PermissionHandle.VIEW_OWN_RECORDS },
+  { label: "Pipeline", href: "/agent/opportunities", icon: GitBranch, permission: PermissionHandle.VIEW_OWN_RECORDS },
+  { label: "Alertes", href: "/agent/notifications", icon: Bell, permission: PermissionHandle.VIEW_OWN_RECORDS },
+  { label: "Profil", href: "/sandbox/desktop-profile", icon: User, permission: PermissionHandle.VIEW_OWN_RECORDS },
+  {
+    label: "Ma performance",
+    href: "/sandbox/desktop-performance",
+    icon: Gauge,
+    permission: PermissionHandle.VIEW_OWN_RECORDS,
+  },
+];
+
+export const DESKTOP_SANDBOX_PATHS = [
+  "/sandbox/home-desktop",
+  "/sandbox/desktop-profile",
+  "/sandbox/desktop-performance",
+] as const;
+
+export function isDesktopSandboxPath(pathname: string): boolean {
+  return DESKTOP_SANDBOX_PATHS.some((path) => pathname.startsWith(path));
 }
 
 export const NAV_SECTIONS: NavSection[] = [

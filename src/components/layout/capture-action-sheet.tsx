@@ -9,13 +9,30 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+type Portal = "dashboard" | "agent" | "sandbox";
+
+type CaptureOption =
+  | { label: string; href: string; icon: string }
+  | { label: string; icon: string; sandboxNoop: true };
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  portal?: "dashboard" | "agent";
+  portal?: Portal;
 };
 
-function getCaptureOptions(portal: "dashboard" | "agent") {
+function getCaptureOptions(portal: Portal): CaptureOption[] {
+  if (portal === "sandbox") {
+    // sandbox: capture flow not built yet — visual-only options
+    return [
+      { label: "Nouvelle tâche", icon: "📋", sandboxNoop: true },
+      { label: "Signaler un incident", icon: "🔔", sandboxNoop: true },
+      { label: "Interaction client", icon: "📞", sandboxNoop: true },
+      { label: "Pointage", icon: "⏱", sandboxNoop: true },
+      { label: "Nouveau prospect", icon: "💼", sandboxNoop: true },
+    ];
+  }
+
   if (portal === "agent") {
     return [
       { label: "Nouvelle tâche", href: "/agent/tasks?action=create", icon: "📋" },
@@ -52,16 +69,36 @@ export function CaptureActionSheet({
           <DialogTitle>Que voulez-vous enregistrer ?</DialogTitle>
         </DialogHeader>
         <div className="flex max-h-[min(70vh,28rem)] flex-col gap-2 overflow-y-auto pr-1">
-          {options.map((option) => (
-            <Link key={option.href} href={option.href} onClick={() => onOpenChange(false)}>
-              <Button
-                variant="outline"
-                className="h-14 w-full justify-start gap-3 text-base"
+          {options.map((option) => {
+            if ("sandboxNoop" in option) {
+              return (
+                <Button
+                  key={option.label}
+                  type="button"
+                  variant="outline"
+                  className="h-14 w-full justify-start gap-3 text-base"
+                  onClick={() => onOpenChange(false)}
+                >
+                  {option.icon} {option.label}
+                </Button>
+              );
+            }
+
+            return (
+              <Link
+                key={option.href}
+                href={option.href}
+                onClick={() => onOpenChange(false)}
               >
-                {option.icon} {option.label}
-              </Button>
-            </Link>
-          ))}
+                <Button
+                  variant="outline"
+                  className="h-14 w-full justify-start gap-3 text-base"
+                >
+                  {option.icon} {option.label}
+                </Button>
+              </Link>
+            );
+          })}
         </div>
       </DialogContent>
     </Dialog>
